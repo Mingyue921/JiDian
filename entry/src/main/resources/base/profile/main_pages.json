@@ -1,5 +1,10 @@
 {
   "src": [
-    "pages/MainPage"
+    "pages/MainPage",
+    "pages/CreateEventPage",
+    "pages/CreateLongEventPage",
+    "pages/AiDecomposeResultPage",
+    "pages/LongEventDetailPage",
+    "pages/DashboardPage"
   ]
 }
