@@ -1,8 +1,13 @@
 {
   "src": [
+    "pages/AuthPage",
     "pages/MainPage",
+    "pages/PermissionGuidePage",
     "pages/CreateEventPage",
+    "pages/ManageSchedulePage",
+    "pages/ImportSchedulePage",
     "pages/CreateLongEventPage",
+    "pages/ProjectManagePage",
     "pages/AiDecomposeResultPage",
     "pages/LongEventDetailPage",
     "pages/DashboardPage"
