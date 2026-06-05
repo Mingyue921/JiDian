@@ -1,4 +1,4 @@
-import { router } from '@kit.ArkUI'
+﻿import { router } from '@kit.ArkUI'
 
 interface PermissionItem {
   id: string
@@ -11,28 +11,28 @@ interface PermissionItem {
 @Entry
 @Component
 struct PermissionGuidePage {
-  @State statusText: string = 'Connect device permissions before using screenshot import, reminders and system calendar sync.'
+  @State statusText: string = '使用截图导入、提醒和系统日历同步前，请先确认设备权限。'
 
   private items: PermissionItem[] = [
     {
       id: 'photo',
-      title: 'Photos / Screenshot',
-      detail: 'Used to pick screenshots and upload them to AI recognition.',
-      status: 'Need Photo Picker integration',
+      title: '相册与截图',
+      detail: '用于选择截图并进行智能识别。',
+      status: '需要接入图片选择能力',
       accent: '#6CA6A3'
     },
     {
       id: 'calendar',
-      title: 'System Calendar',
-      detail: 'Used to create, update and delete events in the phone calendar.',
-      status: 'Need Calendar Kit permission',
+      title: '系统日历',
+      detail: '用于在手机日历中创建、更新和删除日程。',
+      status: '需要日历权限',
       accent: '#A69BCB'
     },
     {
       id: 'notification',
-      title: 'Notifications',
-      detail: 'Used for daily report, DDL warning and event reminder push.',
-      status: 'Need notification authorization',
+      title: '通知提醒',
+      detail: '用于每日报告、截止提醒和日程提醒推送。',
+      status: '需要通知授权',
       accent: '#E99582'
     }
   ]
@@ -84,7 +84,7 @@ struct PermissionGuidePage {
           .onClick(() => {
             this.goHome()
           })
-        Text('Permission Guide')
+        Text('权限说明')
           .fontSize(24)
           .fontWeight(FontWeight.Bold)
           .fontColor('#111111')
@@ -93,10 +93,10 @@ struct PermissionGuidePage {
       .padding({ left: 24, right: 24, top: 30, bottom: 12 })
 
       Column() {
-        Text('Before real-device sync')
+        Text('真机同步前')
           .fontSize(17)
           .fontColor('#FFFFFF')
-        Text('Enable calendar, photo and notification permissions')
+        Text('启用日历、相册与通知权限')
           .fontSize(25)
           .fontWeight(FontWeight.Bold)
           .fontColor('#FFFFFF')
@@ -114,14 +114,14 @@ struct PermissionGuidePage {
             this.PermissionCard(item)
           }, (item: PermissionItem) => item.id)
 
-          Button('I understand')
+          Button('我知道了')
             .width('86%')
             .height(46)
             .margin({ top: 8 })
             .backgroundColor('#6CA6A3')
             .borderRadius(14)
             .onClick(() => {
-              this.statusText = 'Permission guide acknowledged. Connect native permission APIs in EntryAbility before release.'
+              this.statusText = '已确认权限说明，发布前请接入原生权限接口。'
             })
 
           Text(this.statusText)
@@ -138,3 +138,4 @@ struct PermissionGuidePage {
     .backgroundColor('#EEF8F4')
   }
 }
+

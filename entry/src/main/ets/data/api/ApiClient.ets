@@ -6,7 +6,7 @@ export interface ApiResponse {
 }
 
 export class ApiClient {
-  private baseUrl: string = 'http://10.133.81.18:3000'
+  private baseUrl: string = 'http://10.133.81.18:3001'
   private token: string = ''
 
   setBaseUrl(baseUrl: string): void {

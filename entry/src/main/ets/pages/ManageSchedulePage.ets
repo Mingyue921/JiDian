@@ -1,4 +1,4 @@
-import { router } from '@kit.ArkUI'
+﻿import { router } from '@kit.ArkUI'
 import { backendApi } from '../data/api/BackendApi'
 import { sessionStore } from '../data/session/SessionStore'
 
@@ -31,13 +31,13 @@ interface BackendEvent {
 struct ManageSchedulePage {
   @State date: string = '2026-06-04'
   @State editingId: number = 0
-  @State title: string = 'Team daily sync'
+  @State title: string = '每日同步'
   @State startTime: string = '2026-06-04 22:00'
   @State endTime: string = '2026-06-04 22:10'
   @State reminderMinutes: string = '10'
   @State repeatRule: string = ''
   @State events: BackendEvent[] = []
-  @State statusText: string = 'Load schedules to manage'
+  @State statusText: string = '加载日程后管理'
 
   aboutToAppear(): void {
     const params = router.getParams() as ManageScheduleParams
@@ -61,13 +61,13 @@ struct ManageSchedulePage {
   }
 
   private loadEvents(): void {
-    this.statusText = 'Loading schedules...'
+    this.statusText = '正在加载日程...'
     backendApi.getEvents(sessionStore.currentUserId(), this.date).then((response) => {
       const envelope = JSON.parse(response.body) as ApiEnvelope<BackendEvent[]>
       this.events = envelope.data
-      this.statusText = `${this.events.length} schedule(s) on ${this.date}`
+      this.statusText = `${this.events.length} 条日程： ${this.date}`
     }).catch((error: Error) => {
-      this.statusText = `Load failed: ${error.message}`
+      this.statusText = `加载失败： ${error.message}`
     })
   }
 
@@ -79,15 +79,15 @@ struct ManageSchedulePage {
     this.reminderMinutes = item.reminder_minutes && item.reminder_minutes.length > 0 ? String(item.reminder_minutes[0]) : '10'
     this.repeatRule = item.rrule ? item.rrule : ''
     this.date = item.start_time.substring(0, 10)
-    this.statusText = `Editing #${item.id}`
+    this.statusText = `正在编辑 #${item.id}`
   }
 
   private saveEvent(): void {
     if (this.editingId === 0) {
-      this.statusText = 'Choose a schedule first'
+      this.statusText = '请先选择一个日程'
       return
     }
-    this.statusText = 'Saving changes...'
+    this.statusText = '正在保存修改...'
     backendApi.updateEvent(this.editingId, {
       title: this.title,
       start_time: this.normalizeTime(this.startTime),
@@ -96,15 +96,15 @@ struct ManageSchedulePage {
       rrule: this.repeatRule,
       timezone: 'Asia/Shanghai'
     }).then(() => {
-      this.statusText = 'Schedule updated'
+      this.statusText = '日程已更新'
       this.loadEvents()
     }).catch((error: Error) => {
-      this.statusText = `Update failed: ${error.message}`
+      this.statusText = `更新失败： ${error.message}`
     })
   }
 
   private createEvent(): void {
-    this.statusText = 'Creating schedule...'
+    this.statusText = '正在创建日程...'
     backendApi.createEvent({
       user_id: sessionStore.currentUserId(),
       title: this.title,
@@ -115,26 +115,26 @@ struct ManageSchedulePage {
       timezone: 'Asia/Shanghai',
       sync_status: 'pending',
       type: 'normal',
-      source: 'manual'
+      source: '手动'
     }).then(() => {
       this.date = this.startTime.substring(0, 10)
-      this.statusText = 'Schedule created'
+      this.statusText = '日程已创建'
       this.loadEvents()
     }).catch((error: Error) => {
-      this.statusText = `Create failed: ${error.message}`
+      this.statusText = `创建失败： ${error.message}`
     })
   }
 
   private deleteEvent(id: number): void {
-    this.statusText = 'Deleting schedule...'
+    this.statusText = '正在删除日程...'
     backendApi.deleteEvent(id).then(() => {
       if (this.editingId === id) {
         this.editingId = 0
       }
-      this.statusText = 'Schedule deleted'
+      this.statusText = '日程已删除'
       this.loadEvents()
     }).catch((error: Error) => {
-      this.statusText = `Delete failed: ${error.message}`
+      this.statusText = `删除失败： ${error.message}`
     })
   }
 
@@ -166,12 +166,12 @@ struct ManageSchedulePage {
           .onClick(() => {
             this.goHome()
           })
-        Text('Manage Schedules')
+        Text('管理日程')
           .fontSize(24)
           .fontWeight(FontWeight.Bold)
           .fontColor('#111111')
           .layoutWeight(1)
-        Text('Refresh')
+        Text('刷新')
           .fontSize(14)
           .fontColor('#5E908D')
           .onClick(() => {
@@ -183,10 +183,10 @@ struct ManageSchedulePage {
       Scroll() {
         Column() {
           Column() {
-            this.Field('Date', this.date, (value: string) => {
+            this.Field('日期', this.date, (value: string) => {
               this.date = value
             })
-            Button('Load This Date')
+            Button('加载该日期')
               .width('100%')
               .height(42)
               .backgroundColor('#6CA6A3')
@@ -201,27 +201,27 @@ struct ManageSchedulePage {
           .backgroundColor('#FFFFFF')
 
           Column() {
-            Text(this.editingId === 0 ? 'Select a schedule to edit' : `Editing schedule #${this.editingId}`)
+            Text(this.editingId === 0 ? '选择一个日程进行编辑' : `正在编辑日程 #${this.editingId}`)
               .fontSize(18)
               .fontWeight(FontWeight.Bold)
               .fontColor('#111111')
               .margin({ bottom: 14 })
-            this.Field('Title', this.title, (value: string) => {
+            this.Field('标题', this.title, (value: string) => {
               this.title = value
             })
-            this.Field('Start time', this.startTime, (value: string) => {
+            this.Field('开始时间', this.startTime, (value: string) => {
               this.startTime = value
             })
-            this.Field('End time', this.endTime, (value: string) => {
+            this.Field('结束时间', this.endTime, (value: string) => {
               this.endTime = value
             })
-            this.Field('Reminder minutes', this.reminderMinutes, (value: string) => {
+            this.Field('提前提醒分钟', this.reminderMinutes, (value: string) => {
               this.reminderMinutes = value
             })
-            this.Field('Repeat rule', this.repeatRule, (value: string) => {
+            this.Field('重复规则', this.repeatRule, (value: string) => {
               this.repeatRule = value
             })
-            Button('Save Changes')
+            Button('保存修改')
               .width('100%')
               .height(44)
               .backgroundColor('#A69BCB')
@@ -229,7 +229,7 @@ struct ManageSchedulePage {
               .onClick(() => {
                 this.saveEvent()
               })
-            Button('Create as New')
+            Button('新建为日程')
               .width('100%')
               .height(44)
               .margin({ top: 10 })
@@ -246,7 +246,7 @@ struct ManageSchedulePage {
 
           Text(this.statusText)
             .fontSize(13)
-            .fontColor(this.statusText.indexOf('failed') >= 0 ? '#B45309' : '#5E908D')
+            .fontColor(this.statusText.indexOf('失败') >= 0 ? '#B45309' : '#5E908D')
             .padding({ left: 28, right: 28, bottom: 10 })
 
           ForEach(this.events, (item: BackendEvent) => {
@@ -257,13 +257,13 @@ struct ManageSchedulePage {
                   .fontWeight(FontWeight.Bold)
                   .fontColor('#111111')
                   .maxLines(2)
-                Text(`${item.start_time.substring(11, 16)} - ${item.end_time.substring(11, 16)} · ${item.source ? item.source : 'manual'}`)
+                Text(`${item.start_time.substring(11, 16)} - ${item.end_time.substring(11, 16)} · ${item.source ? item.source : '手动'}`)
                   .fontSize(13)
                   .fontColor('#686F6D')
                   .margin({ top: 6 })
               }
               .layoutWeight(1)
-              Button('Edit')
+              Button('编辑')
                 .width(62)
                 .height(36)
                 .backgroundColor('#6CA6A3')
@@ -271,7 +271,7 @@ struct ManageSchedulePage {
                 .onClick(() => {
                   this.pickEvent(item)
                 })
-              Button('Del')
+              Button('删')
                 .width(58)
                 .height(36)
                 .margin({ left: 8 })
@@ -296,3 +296,4 @@ struct ManageSchedulePage {
     .backgroundColor('#EEF8F4')
   }
 }
+

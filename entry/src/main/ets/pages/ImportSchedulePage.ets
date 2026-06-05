@@ -1,6 +1,7 @@
 import { router } from '@kit.ArkUI'
 import { backendApi } from '../data/api/BackendApi'
 import { sessionStore } from '../data/session/SessionStore'
+import { systemCalendarBridge } from '../data/system/SystemCalendarBridge'
 
 interface ApiEnvelope<T> {
   code: number
@@ -26,21 +27,21 @@ interface ImportResult {
 @Component
 struct ImportSchedulePage {
   @State source: string = 'wechat_share'
-  @State rawText: string = '2026-06-03 19:30-21:00 Library Hall A3 project meeting'
+  @State rawText: string = '2026-06-03 19:30-21:00 图书馆项目讨论'
   @State parsedTitle: string = ''
   @State parsedStart: string = ''
   @State parsedEnd: string = ''
   @State parsedLocation: string = ''
   @State confidence: number = 0
-  @State icsText: string = 'BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:demo-lecture\nSUMMARY:Imported lecture\nDTSTART:20260604T090000\nDTEND:20260604T103000\nEND:VEVENT\nEND:VCALENDAR'
-  @State statusText: string = 'Ready'
+  @State icsText: string = 'BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:demo-lecture\nSUMMARY:课程讲座\nDTSTART:20260604T090000\nDTEND:20260604T103000\nEND:VEVENT\nEND:VCALENDAR'
+  @State statusText: string = '准备识别'
 
   private goHome(): void {
     router.replaceUrl({ url: 'pages/MainPage' })
   }
 
   private parseShare(): void {
-    this.statusText = 'AI is recognizing schedule content...'
+    this.statusText = '正在识别日程内容...'
     backendApi.parseIntake({
       user_id: sessionStore.currentUserId(),
       source: this.source,
@@ -54,23 +55,23 @@ struct ImportSchedulePage {
       this.parsedLocation = envelope.data.location ? envelope.data.location : ''
       this.confidence = envelope.data.confidence
       this.statusText = this.confidence < 0.8
-        ? `Confidence ${Math.round(this.confidence * 100)}%, please adjust before confirm`
-        : `Confidence ${Math.round(this.confidence * 100)}%`
+        ? `置信度 ${Math.round(this.confidence * 100)}%，请调整后再确认`
+        : `置信度 ${Math.round(this.confidence * 100)}%`
     }).catch((error: Error) => {
-      this.statusText = `Parse failed: ${error.message}`
+      this.statusText = `识别失败：${error.message}`
     })
   }
 
   private confirmParsed(): void {
     if (this.parsedTitle.length === 0) {
-      this.statusText = 'Parse content first'
+      this.statusText = '请先识别内容'
       return
     }
     if (this.confidence > 0 && this.confidence < 0.8) {
-      this.statusText = 'Low confidence result. Please adjust the title/time text, then parse again before confirm.'
+      this.statusText = '识别置信度较低，请调整标题或时间后再确认。'
       return
     }
-    this.statusText = 'Adding recognized schedule...'
+    this.statusText = '正在添加识别出的日程...'
     backendApi.confirmIntake({
       user_id: sessionStore.currentUserId(),
       title: this.parsedTitle,
@@ -81,42 +82,55 @@ struct ImportSchedulePage {
       reminder_minutes: [10],
       source: this.source
     }).then(() => {
-      this.statusText = 'Schedule added'
+      this.statusText = '日程已添加'
     }).catch((error: Error) => {
-      this.statusText = `Write failed: ${error.message}`
+      this.statusText = `写入失败： ${error.message}`
     })
   }
 
   private importIcs(): void {
-    this.statusText = 'Importing ICS...'
+    this.statusText = '正在导入 ICS...'
     backendApi.importCalendar({
       user_id: sessionStore.currentUserId(),
       type: 'ics',
       ics_text: this.icsText
     }).then((response) => {
       const envelope = JSON.parse(response.body) as ApiEnvelope<ImportResult>
-      this.statusText = `Imported ${envelope.data.imported_count} event(s)`
+      this.statusText = `已导入 ${envelope.data.imported_count} 条日程`
     }).catch((error: Error) => {
-      this.statusText = `Import failed: ${error.message}`
+      this.statusText = `导入失败：${error.message}`
     })
   }
 
   private importSubscription(type: string): void {
-    this.statusText = `Connecting ${type}...`
+    this.statusText = `正在连接 ${type}...`
     backendApi.importCalendar({
       user_id: sessionStore.currentUserId(),
       type: type,
       url: `https://example.com/${type}/calendar`
     }).then((response) => {
       const envelope = JSON.parse(response.body) as ApiEnvelope<ImportResult>
-      this.statusText = `${type} connected, imported ${envelope.data.imported_count} sample event`
+      this.statusText = `${type} 已连接，导入 ${envelope.data.imported_count} 条示例日程`
     }).catch((error: Error) => {
-      this.statusText = `${type} failed: ${error.message}`
+      this.statusText = `${type} 连接失败：${error.message}`
     })
   }
 
+  private syncSystemCalendar(): void {
+    this.statusText = '正在读取系统日历...'
+    systemCalendarBridge.syncSystemCalendarToBackend()
+      .then((result) => {
+        this.statusText = result.message
+      })
+      .catch((error: Error) => {
+        this.statusText = `系统日历接入失败：${error.message}`
+      })
+  }
+
   private parseImageDemo(): void {
-    this.statusText = 'Uploading screenshot OCR result to AI...'
+    this.source = 'screenshot'
+    this.rawText = '截图内容：2026-06-03 19:30-21:00 图书馆项目讨论，地点：图书馆二层'
+    this.statusText = '正在上传截图识别结果...'
     backendApi.parseIntakeImage({
       user_id: sessionStore.currentUserId(),
       source: 'screenshot',
@@ -129,10 +143,16 @@ struct ImportSchedulePage {
       this.parsedEnd = envelope.data.end_time
       this.parsedLocation = envelope.data.location ? envelope.data.location : ''
       this.confidence = envelope.data.confidence
-      this.statusText = `Screenshot parsed, confidence ${Math.round(this.confidence * 100)}%`
+      this.statusText = `截图已识别，置信度 ${Math.round(this.confidence * 100)}%`
     }).catch((error: Error) => {
-      this.statusText = `Image parse failed: ${error.message}`
+      this.statusText = `图片识别失败：${error.message}`
     })
+  }
+
+  private parseEmailDemo(): void {
+    this.source = 'email'
+    this.rawText = '邮件主题：项目评审会议。时间：2026-06-04 15:00-16:00，地点：线上会议室。请准时参加。'
+    this.parseShare()
   }
 
   build() {
@@ -145,7 +165,7 @@ struct ImportSchedulePage {
           .onClick(() => {
             this.goHome()
           })
-        Text('AI Schedule Import')
+        Text('智能日程导入')
           .fontSize(25)
           .fontWeight(FontWeight.Bold)
           .fontColor('#111111')
@@ -156,16 +176,16 @@ struct ImportSchedulePage {
       Scroll() {
         Column() {
           Column() {
-            Text('Scan or Upload')
+            Text('选择导入来源')
               .fontSize(30)
               .fontWeight(FontWeight.Bold)
               .fontColor('#111111')
-            Text('Schedule Source')
-              .fontSize(30)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#111111')
+            Text('截图、邮件、系统日历都可演示')
+              .fontSize(15)
+              .fontColor('#686F6D')
+              .margin({ top: 8 })
             Row() {
-              Button('Camera')
+              Button('截图识别')
                 .layoutWeight(1)
                 .height(54)
                 .backgroundColor('#FFFFFF')
@@ -175,7 +195,7 @@ struct ImportSchedulePage {
                 .onClick(() => {
                   this.parseImageDemo()
                 })
-              Button('Document')
+              Button('邮件识别')
                 .layoutWeight(1)
                 .height(54)
                 .margin({ left: 12 })
@@ -184,12 +204,33 @@ struct ImportSchedulePage {
                 .border({ width: 1, color: '#B9D4D1' })
                 .borderRadius(12)
                 .onClick(() => {
-                  this.importIcs()
+                  this.parseEmailDemo()
                 })
             }
-            .margin({ top: 28 })
+            .margin({ top: 24 })
+
+            Row() {
+              Button('系统日历')
+                .layoutWeight(1)
+                .height(46)
+                .backgroundColor('#6CA6A3')
+                .borderRadius(12)
+                .onClick(() => {
+                  this.syncSystemCalendar()
+                })
+              Button('订阅导入')
+                .layoutWeight(1)
+                .height(46)
+                .margin({ left: 12 })
+                .backgroundColor('#A69BCB')
+                .borderRadius(12)
+                .onClick(() => {
+                  this.importSubscription('caldav')
+                })
+            }
+            .margin({ top: 12 })
           }
-          .height(260)
+          .height(290)
           .justifyContent(FlexAlign.Center)
           .padding(22)
           .border({ width: 2, color: '#6CA6A3' })
@@ -197,7 +238,7 @@ struct ImportSchedulePage {
           .backgroundColor('#EAF6F2')
 
           Column() {
-            Text('Recognition Input')
+            Text('识别输入 / 演示内容')
               .fontSize(18)
               .fontWeight(FontWeight.Bold)
               .fontColor('#111111')
@@ -224,21 +265,21 @@ struct ImportSchedulePage {
           .backgroundColor('#FFFFFF')
 
           Column() {
-            Text('AI Recognition Result')
+            Text('智能识别结果')
               .fontSize(24)
               .fontWeight(FontWeight.Bold)
               .fontColor('#111111')
               .margin({ bottom: 16 })
             Column() {
-              Text(this.parsedTitle.length > 0 ? this.parsedTitle : 'CS101 Guest Lecture')
+              Text(this.parsedTitle.length > 0 ? this.parsedTitle : '课程讲座')
                 .fontSize(18)
                 .fontWeight(FontWeight.Bold)
                 .fontColor('#111111')
-              Text(this.parsedStart.length > 0 ? `${this.parsedStart} - ${this.parsedEnd}` : 'Friday 2PM, Room 301')
+              Text(this.parsedStart.length > 0 ? `${this.parsedStart} - ${this.parsedEnd}` : '周五 14:00，301教室')
                 .fontSize(15)
                 .fontColor('#111111')
                 .margin({ top: 6 })
-              Text(this.confidence > 0 ? `Confidence ${Math.round(this.confidence * 100)}%${this.confidence < 0.8 ? ' | Needs manual check' : ''}` : 'Waiting for AI')
+              Text(this.confidence > 0 ? `置信度 ${Math.round(this.confidence * 100)}%${this.confidence < 0.8 ? ' | 需要人工确认' : ''}` : '等待识别')
                 .fontSize(13)
                 .fontColor(this.confidence > 0 && this.confidence < 0.8 ? '#B45309' : '#5E908D')
                 .margin({ top: 8 })
@@ -249,7 +290,7 @@ struct ImportSchedulePage {
             .backgroundColor('#FFFFFF')
 
             Row() {
-              Button('Confirm')
+              Button('确认')
                 .layoutWeight(1)
                 .height(46)
                 .backgroundColor('#6CA6A3')
@@ -257,7 +298,7 @@ struct ImportSchedulePage {
                 .onClick(() => {
                   this.confirmParsed()
                 })
-              Button('Adjust')
+              Button('调整')
                 .layoutWeight(1)
                 .height(46)
                 .margin({ left: 14 })
@@ -275,7 +316,7 @@ struct ImportSchedulePage {
           .backgroundColor('#E8E1F4')
 
           Column() {
-            Text('Calendar Connect')
+            Text('更多连接方式')
               .fontSize(18)
               .fontWeight(FontWeight.Bold)
               .fontColor('#111111')
@@ -288,14 +329,14 @@ struct ImportSchedulePage {
                 this.icsText = value
               })
             Row() {
-              Button('URL')
+              Button('链接')
                 .layoutWeight(1)
                 .height(38)
                 .backgroundColor('#7BAAA7')
                 .onClick(() => {
                   this.importSubscription('url')
                 })
-              Button('CalDAV')
+              Button('订阅')
                 .layoutWeight(1)
                 .height(38)
                 .margin({ left: 8 })
@@ -303,7 +344,7 @@ struct ImportSchedulePage {
                 .onClick(() => {
                   this.importSubscription('caldav')
                 })
-              Button('Exchange')
+              Button('邮箱')
                 .layoutWeight(1)
                 .height(38)
                 .margin({ left: 8 })
@@ -321,7 +362,7 @@ struct ImportSchedulePage {
 
           Text(this.statusText)
             .fontSize(13)
-            .fontColor(this.statusText.indexOf('failed') >= 0 ? '#B45309' : '#5E908D')
+            .fontColor(this.statusText.indexOf('失败') >= 0 ? '#B45309' : '#5E908D')
             .margin({ bottom: 24 })
         }
         .padding({ left: 28, right: 28 })
@@ -333,3 +374,4 @@ struct ImportSchedulePage {
     .backgroundColor('#EEF8F4')
   }
 }
+

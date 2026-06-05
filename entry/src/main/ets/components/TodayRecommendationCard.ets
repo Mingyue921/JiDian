@@ -1,4 +1,4 @@
-@Component
+﻿@Component
 export struct TodayRecommendationCard {
   title: string = ''
   timeRange: string = ''
@@ -7,7 +7,7 @@ export struct TodayRecommendationCard {
   build() {
     Column() {
       Row() {
-        Text('AI')
+        Text('智能')
           .fontSize(12)
           .fontWeight(FontWeight.Bold)
           .fontColor('#FFFFFF')
@@ -43,3 +43,4 @@ export struct TodayRecommendationCard {
     .shadow({ radius: 10, color: '#22000000', offsetX: 0, offsetY: 5 })
   }
 }
+

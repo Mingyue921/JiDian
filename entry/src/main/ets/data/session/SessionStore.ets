@@ -1,4 +1,4 @@
-export interface SessionUser {
+﻿export interface SessionUser {
   id: number
   nickname: string
   phone?: string
@@ -8,7 +8,7 @@ export class SessionStore {
   private token: string = ''
   private user: SessionUser = {
     id: 1,
-    nickname: 'Demo User'
+    nickname: '迹点用户'
   }
 
   setSession(token: string, user: SessionUser): void {
@@ -20,7 +20,7 @@ export class SessionStore {
     this.token = ''
     this.user = {
       id: 1,
-      nickname: 'Demo User'
+      nickname: '迹点用户'
     }
   }
 
@@ -42,3 +42,4 @@ export class SessionStore {
 }
 
 export const sessionStore = new SessionStore()
+

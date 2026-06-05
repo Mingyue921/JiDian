@@ -1,4 +1,4 @@
-import { router } from '@kit.ArkUI'
+﻿import { router } from '@kit.ArkUI'
 import { ProgressCard } from '../components/ProgressCard'
 import { TimelineView } from '../components/TimelineView'
 import { TodayRecommendationCard } from '../components/TodayRecommendationCard'
@@ -66,13 +66,13 @@ struct DashboardPage {
   @State title: string = demoLongEvents[0].title
   @State progress: number = demoLongEvents[0].progress
   @State deadline: string = '2026-06-07'
-  @State statusText: string = 'Loading dashboard'
-  @State recommendationTitle: string = 'Smart Slot: 45 mins free now'
+  @State statusText: string = '正在加载看板'
+  @State recommendation标题: string = '智能推荐：当前空闲45分钟'
   @State recommendationTime: string = '20:00 - 20:45'
-  @State recommendationReason: string = 'AI suggests reviewing the API plan before final editing.'
+  @State recommendationReason: string = '建议先复核接口方案，再进入最终整理。'
   @State timelineItems: Subtask[] = demoSubtasks
-  @State reportText: string = 'Daily report is loading'
-  @State warningText: string = 'No DDL warning'
+  @State reportText: string = '每日报告加载中'
+  @State warningText: string = '暂无截止提醒'
 
   aboutToAppear(): void {
     this.loadDashboard()
@@ -108,7 +108,7 @@ struct DashboardPage {
         }
       })
       if (data.today_recommendation) {
-        this.recommendationTitle = data.today_recommendation.title
+        this.recommendation标题 = data.today_recommendation.title
         this.recommendationTime = `${data.today_recommendation.start_time.substring(11, 16)} - ${data.today_recommendation.end_time.substring(11, 16)}`
         this.recommendationReason = data.today_recommendation.reason
       }
@@ -116,9 +116,9 @@ struct DashboardPage {
         this.warningText = data.ddl_warnings[0].message
       }
       this.reportText = `${data.daily_report.summary} ${data.daily_report.suggestion}`
-      this.statusText = 'Dashboard synced'
+      this.statusText = '看板已同步'
     }).catch((error: Error) => {
-      this.statusText = `Dashboard sync failed: ${error.message}`
+      this.statusText = `看板同步失败： ${error.message}`
     })
   }
 
@@ -132,12 +132,12 @@ struct DashboardPage {
           .onClick(() => {
             this.goHome()
           })
-        Text('A3 Point Goal Board')
+        Text('迹点目标看板')
           .fontSize(23)
           .fontWeight(FontWeight.Bold)
           .fontColor('#111111')
           .layoutWeight(1)
-        Text('Refresh')
+        Text('刷新')
           .fontSize(14)
           .fontColor('#5E908D')
           .onClick(() => {
@@ -149,7 +149,7 @@ struct DashboardPage {
       Scroll() {
         Column() {
           Column() {
-            Text('Major goal')
+            Text('主要目标')
               .fontSize(21)
               .fontColor('#111111')
             Text(this.title)
@@ -174,14 +174,14 @@ struct DashboardPage {
           .margin({ top: 16, bottom: 16 })
 
           TodayRecommendationCard({
-            title: this.recommendationTitle,
+            title: this.recommendation标题,
             timeRange: this.recommendationTime,
             reason: this.recommendationReason
           })
           .margin({ bottom: 16 })
 
           Column() {
-            Text('Daily Report')
+            Text('每日报告')
               .fontSize(22)
               .fontWeight(FontWeight.Bold)
               .fontColor('#111111')
@@ -197,7 +197,7 @@ struct DashboardPage {
           .backgroundColor('#FFFFFF')
 
           Column() {
-            Text('Progress Timeline')
+            Text('进度时间线')
               .fontSize(22)
               .fontWeight(FontWeight.Bold)
               .fontColor('#111111')
@@ -210,7 +210,7 @@ struct DashboardPage {
           .backgroundColor('#FFFFFF')
 
           Column() {
-            Text('DDL Warning')
+            Text('截止提醒')
               .fontSize(22)
               .fontWeight(FontWeight.Bold)
               .fontColor('#111111')
@@ -234,3 +234,4 @@ struct DashboardPage {
     .backgroundColor('#EEF8F4')
   }
 }
+

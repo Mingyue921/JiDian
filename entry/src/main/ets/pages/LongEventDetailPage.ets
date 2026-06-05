@@ -1,4 +1,4 @@
-import { router } from '@kit.ArkUI'
+﻿import { router } from '@kit.ArkUI'
 import { ProgressCard } from '../components/ProgressCard'
 import { SubtaskCheckItem } from '../components/SubtaskCheckItem'
 import { backendApi } from '../data/api/BackendApi'
@@ -58,7 +58,7 @@ struct LongEventDetailPage {
   @State deadline: string = '2026-06-07'
   @State progressValue: number = 0
   @State subtasks: Subtask[] = demoSubtasks
-  @State syncStatus: string = 'Local demo data'
+  @State syncStatus: string = '本地演示数据'
 
   aboutToAppear(): void {
     const params = router.getParams() as DetailParams
@@ -94,10 +94,10 @@ struct LongEventDetailPage {
       this.deadline = envelope.data.event.final_ddl.substring(0, 10)
       this.progressValue = envelope.data.progress
       this.subtasks = this.mapSubtasks(envelope.data.sub_tasks)
-      this.syncStatus = 'Detail synced from /long-term-events/{id}'
+      this.syncStatus = '目标详情已同步'
       this.loadProgress()
     }).catch((error: Error) => {
-      this.syncStatus = `Detail sync failed: ${error.message}`
+      this.syncStatus = `详情同步失败： ${error.message}`
       this.loadSubtasksFallback()
     })
   }
@@ -115,14 +115,14 @@ struct LongEventDetailPage {
     backendApi.getSubTasks(this.longEventId).then((response) => {
       const envelope = JSON.parse(response.body) as ApiEnvelope<BackendSubTask[]>
       if (envelope.data.length === 0) {
-        this.syncStatus = 'No backend sub-tasks, showing demo data'
+        this.syncStatus = '后端暂无子任务，显示演示数据'
         return
       }
       this.subtasks = this.mapSubtasks(envelope.data)
       this.progressValue = this.progress()
-      this.syncStatus = 'Sub-tasks synced'
+      this.syncStatus = '子任务已同步'
     }).catch((error: Error) => {
-      this.syncStatus = `Fallback sync failed: ${error.message}`
+      this.syncStatus = `备用同步失败： ${error.message}`
     })
   }
 
@@ -162,14 +162,14 @@ struct LongEventDetailPage {
     this.progressValue = this.progress()
     const numericId = Number(id)
     if (Number.isNaN(numericId)) {
-      this.syncStatus = 'Demo task updated locally'
+      this.syncStatus = '演示任务已在本地更新'
       return
     }
     backendApi.updateSubTask(numericId, { completed: checked }).then(() => {
-      this.syncStatus = 'Sub-task synced to backend'
+      this.syncStatus = '子任务已同步到后端'
       this.loadProgress()
     }).catch((error: Error) => {
-      this.syncStatus = `Sync failed: ${error.message}`
+      this.syncStatus = `同步失败： ${error.message}`
     })
   }
 
@@ -183,12 +183,12 @@ struct LongEventDetailPage {
           .onClick(() => {
             this.goHome()
           })
-        Text('Goal Detail')
+        Text('目标详情')
           .fontSize(25)
           .fontWeight(FontWeight.Bold)
           .fontColor('#111111')
           .layoutWeight(1)
-        Text('Board')
+        Text('看板')
           .fontSize(14)
           .fontColor('#5E908D')
           .onClick(() => {
@@ -206,11 +206,11 @@ struct LongEventDetailPage {
       .margin({ left: 28, right: 28, bottom: 16 })
 
       Column() {
-        Text('Closed-loop Control')
+        Text('闭环控制')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
           .fontColor('#111111')
-        Text('Checking a sub-task recalculates progress and syncs through PATCH /api/sub-tasks/:id.')
+        Text('勾选子任务后会重新计算进度并同步到后端。')
           .fontSize(13)
           .fontColor('#686F6D')
           .lineHeight(19)
@@ -221,7 +221,7 @@ struct LongEventDetailPage {
       .borderRadius(18)
       .backgroundColor('#FFFFFF')
 
-      Text('Sub-tasks')
+      Text('子任务')
         .fontSize(24)
         .fontWeight(FontWeight.Bold)
         .fontColor('#111111')
@@ -249,3 +249,4 @@ struct LongEventDetailPage {
     .backgroundColor('#EEF8F4')
   }
 }
+

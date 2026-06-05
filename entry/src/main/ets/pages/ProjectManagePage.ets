@@ -1,4 +1,4 @@
-import { router } from '@kit.ArkUI'
+﻿import { router } from '@kit.ArkUI'
 import { backendApi } from '../data/api/BackendApi'
 import { sessionStore } from '../data/session/SessionStore'
 
@@ -26,7 +26,7 @@ interface LongTermProject {
 @Component
 struct ProjectManagePage {
   @State projects: LongTermProject[] = []
-  @State statusText: string = 'Loading projects'
+  @State statusText: string = '正在加载目标'
 
   aboutToAppear(): void {
     this.loadProjects()
@@ -37,13 +37,13 @@ struct ProjectManagePage {
   }
 
   private loadProjects(): void {
-    this.statusText = 'Loading projects'
+    this.statusText = '正在加载目标'
     backendApi.getLongTermEvents(sessionStore.currentUserId()).then((response) => {
       const envelope = JSON.parse(response.body) as ApiEnvelope<LongTermProject[]>
       this.projects = envelope.data
-      this.statusText = this.projects.length > 0 ? `${this.projects.length} custom goal(s)` : 'No custom goals yet'
+      this.statusText = this.projects.length > 0 ? `${this.projects.length} 个长期目标` : '还没有长期目标'
     }).catch((error: Error) => {
-      this.statusText = `Load failed: ${error.message}`
+      this.statusText = `加载失败： ${error.message}`
     })
   }
 
@@ -55,12 +55,12 @@ struct ProjectManagePage {
   }
 
   private deleteProject(id: number): void {
-    this.statusText = 'Deleting goal...'
+    this.statusText = '删eting goal...'
     backendApi.deleteLongTermEvent(id).then(() => {
-      this.statusText = 'Goal deleted'
+      this.statusText = '目标已删除'
       this.loadProjects()
     }).catch((error: Error) => {
-      this.statusText = `Delete failed: ${error.message}`
+      this.statusText = `删除失败： ${error.message}`
     })
   }
 
@@ -74,12 +74,12 @@ struct ProjectManagePage {
         .onClick(() => {
           this.goHome()
         })
-      Text('Custom Goals')
+      Text('长期目标')
         .fontSize(25)
         .fontWeight(FontWeight.Bold)
         .fontColor('#111111')
         .layoutWeight(1)
-      Text('Refresh')
+      Text('刷新')
         .fontSize(14)
         .fontColor('#5E908D')
         .onClick(() => {
@@ -99,11 +99,11 @@ struct ProjectManagePage {
             .fontWeight(FontWeight.Bold)
             .fontColor('#111111')
             .maxLines(2)
-          Text(`Due: ${item.final_ddl}`)
+          Text(`截止： ${item.final_ddl}`)
             .fontSize(14)
             .fontColor('#111111')
             .margin({ top: 8 })
-          Text(`${item.completed_count !== undefined ? item.completed_count : Number(item.completedSubtasks || 0)}/${item.subtask_count !== undefined ? item.subtask_count : (item.totalSubtasks || 0)} sub-tasks completed`)
+          Text(`${item.completed_count !== undefined ? item.completed_count : Number(item.completedSubtasks || 0)}/${item.subtask_count !== undefined ? item.subtask_count : (item.totalSubtasks || 0)} 个子任务已完成`)
             .fontSize(13)
             .fontColor('#686F6D')
             .margin({ top: 6 })
@@ -121,7 +121,7 @@ struct ProjectManagePage {
         .backgroundColor('#E6E5E3')
         .margin({ top: 14 })
       Row() {
-        Button('Open')
+        Button('打开')
           .layoutWeight(1)
           .height(42)
           .backgroundColor('#6CA6A3')
@@ -129,7 +129,7 @@ struct ProjectManagePage {
           .onClick(() => {
             this.openProject(item.id)
           })
-        Button('Delete')
+        Button('删除')
           .layoutWeight(1)
           .height(42)
           .margin({ left: 12 })
@@ -153,7 +153,7 @@ struct ProjectManagePage {
     Column() {
       this.Header()
       Row() {
-        Button('Create Goal')
+        Button('创建目标')
           .layoutWeight(1)
           .height(44)
           .backgroundColor('#6CA6A3')
@@ -161,7 +161,7 @@ struct ProjectManagePage {
           .onClick(() => {
             router.pushUrl({ url: 'pages/CreateLongEventPage' })
           })
-        Button('Import')
+        Button('导入')
           .layoutWeight(1)
           .height(44)
           .margin({ left: 12 })
@@ -175,7 +175,7 @@ struct ProjectManagePage {
 
       Text(this.statusText)
         .fontSize(13)
-        .fontColor(this.statusText.indexOf('failed') >= 0 ? '#B45309' : '#5E908D')
+        .fontColor(this.statusText.indexOf('失败') >= 0 ? '#B45309' : '#5E908D')
         .padding({ left: 28, right: 28, bottom: 10 })
 
       Scroll() {
@@ -186,11 +186,11 @@ struct ProjectManagePage {
 
           if (this.projects.length === 0) {
             Column() {
-              Text('No custom goals yet')
+              Text('还没有长期目标')
                 .fontSize(22)
                 .fontWeight(FontWeight.Bold)
                 .fontColor('#111111')
-              Text('Create a long-term goal and AI will split it into manageable sub-tasks.')
+              Text('创建长期目标后，系统会把它拆成可执行的子任务。')
                 .fontSize(14)
                 .fontColor('#686F6D')
                 .lineHeight(20)
@@ -210,3 +210,4 @@ struct ProjectManagePage {
     .backgroundColor('#EEF8F4')
   }
 }
+

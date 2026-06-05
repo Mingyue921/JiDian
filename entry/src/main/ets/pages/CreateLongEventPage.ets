@@ -1,4 +1,4 @@
-import { router } from '@kit.ArkUI'
+﻿import { router } from '@kit.ArkUI'
 import { backendApi } from '../data/api/BackendApi'
 import { ApiResponse } from '../data/api/ApiClient'
 import { demoMaterialText } from '../data/mock/MockData'
@@ -27,11 +27,11 @@ interface AiDecomposeData {
 @Entry
 @Component
 struct CreateLongEventPage {
-  @State title: string = 'A3 Preliminary Submission'
+  @State title: string = '作品材料提交'
   @State deadline: string = '2026-06-07 24:00'
   @State dailyMinutes: string = '120'
   @State materialText: string = demoMaterialText
-  @State saveStatus: string = 'Ready to create'
+  @State saveStatus: string = '准备创建'
 
   private goHome(): void {
     router.replaceUrl({ url: 'pages/MainPage' })
@@ -39,7 +39,7 @@ struct CreateLongEventPage {
 
   private async createAndDecompose(): Promise<void> {
     try {
-      this.saveStatus = 'Creating long-term goal...'
+      this.saveStatus = '正在创建长期目标...'
       const longEventResponse = await backendApi.createLongTermEvent({
         user_id: sessionStore.currentUserId(),
         title: this.title,
@@ -49,7 +49,7 @@ struct CreateLongEventPage {
       const longEventEnvelope = JSON.parse(longEventResponse.body) as ApiEnvelope<LongEventResponse>
       const longEventId = longEventEnvelope.data.id
 
-      this.saveStatus = 'AI is planning sub-tasks...'
+      this.saveStatus = '正在智能拆解子任务...'
       const aiResponse = await backendApi.aiDecompose({
         user_id: sessionStore.currentUserId(),
         title: this.title,
@@ -59,7 +59,7 @@ struct CreateLongEventPage {
       })
       const aiEnvelope = JSON.parse(aiResponse.body) as ApiEnvelope<AiDecomposeData>
 
-      this.saveStatus = 'Writing sub-tasks...'
+      this.saveStatus = '正在写入子任务...'
       const writes: Promise<ApiResponse>[] = []
       aiEnvelope.data.subtasks.forEach((item: AiSubtask) => {
         writes.push(backendApi.createSubTask({
@@ -72,14 +72,14 @@ struct CreateLongEventPage {
         }))
       })
       await Promise.all(writes)
-      this.saveStatus = `Created ${aiEnvelope.data.subtasks.length} AI sub-tasks`
+      this.saveStatus = `已创建 ${aiEnvelope.data.subtasks.length} 个智能子任务`
       router.pushUrl({
         url: 'pages/LongEventDetailPage',
         params: { longEventId: longEventId }
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      this.saveStatus = `Create failed: ${message}`
+      this.saveStatus = `创建失败： ${message}`
     }
   }
 
@@ -93,7 +93,7 @@ struct CreateLongEventPage {
         .onClick(() => {
           this.goHome()
         })
-      Text('Create Custom Goal')
+      Text('创建长期目标')
         .fontSize(24)
         .fontWeight(FontWeight.Bold)
         .fontColor('#111111')
@@ -126,7 +126,7 @@ struct CreateLongEventPage {
       Scroll() {
         Column() {
           Column() {
-            Text('Major goal')
+            Text('主要目标')
               .fontSize(17)
               .fontColor('#FFFFFF')
             Text(this.title)
@@ -143,16 +143,16 @@ struct CreateLongEventPage {
           .backgroundColor('#6CA6A3')
 
           Column() {
-            this.Field('Goal name', this.title, 46, (value: string) => {
+            this.Field('目标名称', this.title, 46, (value: string) => {
               this.title = value
             })
-            this.Field('Final DDL', this.deadline, 46, (value: string) => {
+            this.Field('最终截止时间', this.deadline, 46, (value: string) => {
               this.deadline = value
             })
-            this.Field('Daily available minutes', this.dailyMinutes, 46, (value: string) => {
+            this.Field('每日可用分钟', this.dailyMinutes, 46, (value: string) => {
               this.dailyMinutes = value
             })
-            this.Field('Requirement material', this.materialText, 126, (value: string) => {
+            this.Field('需求材料', this.materialText, 126, (value: string) => {
               this.materialText = value
             })
           }
@@ -161,7 +161,7 @@ struct CreateLongEventPage {
           .backgroundColor('#FFFFFF')
           .shadow({ radius: 10, color: '#12000000', offsetX: 0, offsetY: 5 })
 
-          Button('Create and AI Plan')
+          Button('创建并智能拆解')
             .width('100%')
             .height(48)
             .margin({ top: 18 })
@@ -173,7 +173,7 @@ struct CreateLongEventPage {
 
           Text(this.saveStatus)
             .fontSize(13)
-            .fontColor(this.saveStatus.indexOf('failed') >= 0 ? '#B45309' : '#5E908D')
+            .fontColor(this.saveStatus.indexOf('失败') >= 0 ? '#B45309' : '#5E908D')
             .margin({ top: 12, bottom: 22 })
         }
         .padding({ left: 28, right: 28 })
@@ -185,3 +185,4 @@ struct CreateLongEventPage {
     .backgroundColor('#EEF8F4')
   }
 }
+

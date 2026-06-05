@@ -10,7 +10,6 @@ import { sessionStore } from '../data/session/SessionStore'
 
 interface NavItem {
   id: string
-  icon: string
   label: string
 }
 
@@ -41,6 +40,7 @@ interface GoalCardItem {
 interface MonthCell {
   id: string
   label: string
+  dateValue: string
   muted: boolean
   active: boolean
   dots: string[]
@@ -58,70 +58,35 @@ interface GoalNode {
 @Component
 struct MainPage {
   @State activeTab: string = 'calendar'
-  @State selectedDate: string = '2026-06-03'
-  @State selectedDateLabel: string = 'June 3'
-  @State smartListTitle: string = 'June 3 Smart List'
+  @State selectedDate: string = ''
+  @State selectedDateLabel: string = ''
+  @State smartListTitle: string = ''
+  @State monthTitle: string = ''
+  @State visibleYear: number = 2026
+  @State visibleMonth: number = 6
+  @State monthRows: MonthCell[][] = []
   @State dayEvents: CalendarEvent[] = []
   @State dayEventsLoaded: boolean = false
 
   private navItems: NavItem[] = [
-    { id: 'calendar', icon: 'Cal', label: '日历' },
-    { id: 'ai', icon: 'AI', label: 'AI' },
-    { id: 'dashboard', icon: 'Goal', label: '看板' },
-    { id: 'profile', icon: 'Me', label: '我的' }
-  ]
-
-  private monthRows: MonthCell[][] = [
-    [
-      { id: 'm1', label: '28', muted: true, active: false, dots: [] },
-      { id: 'm2', label: '29', muted: true, active: false, dots: [] },
-      { id: 'm3', label: '30', muted: true, active: false, dots: [] },
-      { id: 'm4', label: '31', muted: true, active: false, dots: [] },
-      { id: 'm5', label: '1', muted: false, active: false, dots: ['#6CA6A3', '#A69BCB'] },
-      { id: 'm6', label: '2', muted: false, active: false, dots: ['#A69BCB'] },
-      { id: 'm7', label: '3', muted: false, active: true, dots: ['#6CA6A3'] }
-    ],
-    [
-      { id: 'm8', label: '4', muted: false, active: false, dots: ['#6CA6A3'] },
-      { id: 'm9', label: '5', muted: false, active: false, dots: ['#6CA6A3'] },
-      { id: 'm10', label: '6', muted: false, active: false, dots: ['#6CA6A3', '#A69BCB', '#E8A08C'] },
-      { id: 'm11', label: '7', muted: false, active: false, dots: ['#A69BCB'] },
-      { id: 'm12', label: '8', muted: false, active: false, dots: ['#6CA6A3'] },
-      { id: 'm13', label: '9', muted: false, active: false, dots: ['#E8A08C'] },
-      { id: 'm14', label: '10', muted: false, active: false, dots: [] }
-    ],
-    [
-      { id: 'm15', label: '11', muted: false, active: false, dots: ['#6CA6A3'] },
-      { id: 'm16', label: '12', muted: false, active: false, dots: ['#6CA6A3', '#A69BCB'] },
-      { id: 'm17', label: '13', muted: false, active: false, dots: ['#6CA6A3', '#E8A08C'] },
-      { id: 'm18', label: '14', muted: false, active: false, dots: ['#A69BCB'] },
-      { id: 'm19', label: '15', muted: false, active: false, dots: ['#6CA6A3', '#A69BCB'] },
-      { id: 'm20', label: '16', muted: false, active: false, dots: [] },
-      { id: 'm21', label: '17', muted: false, active: false, dots: [] }
-    ],
-    [
-      { id: 'm22', label: '18', muted: false, active: false, dots: ['#6CA6A3'] },
-      { id: 'm23', label: '19', muted: false, active: false, dots: ['#6CA6A3', '#A69BCB'] },
-      { id: 'm24', label: '20', muted: false, active: false, dots: ['#6CA6A3', '#A69BCB', '#E8A08C'] },
-      { id: 'm25', label: '21', muted: false, active: false, dots: ['#6CA6A3'] },
-      { id: 'm26', label: '22', muted: false, active: false, dots: ['#6CA6A3', '#A69BCB'] },
-      { id: 'm27', label: '23', muted: false, active: false, dots: ['#E8A08C'] },
-      { id: 'm28', label: '24', muted: false, active: false, dots: ['#E8A08C'] }
-    ]
+    { id: 'calendar', label: '日历' },
+    { id: 'ai', label: '智能' },
+    { id: 'dashboard', label: '看板' },
+    { id: 'profile', label: '我的' }
   ]
 
   private goalCards: GoalCardItem[] = [
-    { id: 'g1', title: 'A3 Submission', due: 'Jun 7', progress: 75, accent: '#6CA6A3' },
-    { id: 'g2', title: 'Club Event Planning', due: 'Jun 12', progress: 50, accent: '#A69BCB' },
-    { id: 'g3', title: 'Semester Thesis', due: 'Jun 20', progress: 65, accent: '#E8A08C' }
+    { id: 'g1', title: '作品材料提交', due: '6月7日', progress: 75, accent: '#6CA6A3' },
+    { id: 'g2', title: '社团活动筹备', due: '6月12日', progress: 50, accent: '#A69BCB' },
+    { id: 'g3', title: '学期论文', due: '6月20日', progress: 65, accent: '#E8A08C' }
   ]
 
   private goalNodes: GoalNode[] = [
-    { id: 'n1', title: 'Requirement Map', note: 'Completed', color: '#DCD6F2', completed: true },
-    { id: 'n2', title: 'AI Planning', note: 'Ongoing', color: '#7BAAA7', completed: false },
-    { id: 'n3', title: 'Data & API', note: 'Due in 3 days', color: '#F5D8C8', completed: false },
-    { id: 'n4', title: 'PPT Drafting', note: 'Approaching DDL', color: '#E99582', completed: false },
-    { id: 'n5', title: 'Final Editing', note: 'Ongoing', color: '#7BAAA7', completed: false }
+    { id: 'n1', title: '需求梳理', note: '已完成', color: '#DCD6F2', completed: true },
+    { id: 'n2', title: '智能拆解', note: '进行中', color: '#7BAAA7', completed: false },
+    { id: 'n3', title: '数据与接口', note: '剩余3天', color: '#F5D8C8', completed: false },
+    { id: 'n4', title: '演示文稿', note: '临近截止', color: '#E99582', completed: false },
+    { id: 'n5', title: '最终整理', note: '进行中', color: '#7BAAA7', completed: false }
   ]
 
   private openPage(url: string): void {
@@ -129,7 +94,129 @@ struct MainPage {
   }
 
   aboutToAppear(): void {
-    this.loadSelectedDayEvents(this.selectedDate)
+    this.goToday()
+  }
+
+  private pad2(value: number): string {
+    return value < 10 ? `0${value}` : `${value}`
+  }
+
+  private formatDate(date: Date): string {
+    return `${date.getFullYear()}-${this.pad2(date.getMonth() + 1)}-${this.pad2(date.getDate())}`
+  }
+
+  private dateLabel(dateValue: string): string {
+    return `${Number(dateValue.substring(5, 7))}月${Number(dateValue.substring(8, 10))}日`
+  }
+
+  private daysInMonth(year: number, month: number): number {
+    return new Date(year, month, 0).getDate()
+  }
+
+  private dotsForDate(dateValue: string, muted: boolean): string[] {
+    if (muted) {
+      return []
+    }
+    const day = Number(dateValue.substring(8, 10))
+    if (day % 10 === 0) {
+      return []
+    }
+    if (day % 6 === 0) {
+      return ['#6CA6A3', '#A69BCB', '#E8A08C']
+    }
+    if (day % 4 === 0) {
+      return ['#6CA6A3', '#A69BCB']
+    }
+    if (day % 2 === 0) {
+      return ['#6CA6A3']
+    }
+    return []
+  }
+
+  private buildMonthRows(year: number, month: number): MonthCell[][] {
+    const rows: MonthCell[][] = []
+    const firstWeekday = new Date(year, month - 1, 1).getDay()
+    const currentDays = this.daysInMonth(year, month)
+    const previousMonthDate = new Date(year, month - 2, 1)
+    const previousYear = previousMonthDate.getFullYear()
+    const previousMonth = previousMonthDate.getMonth() + 1
+    const previousDays = this.daysInMonth(previousYear, previousMonth)
+    const nextMonthDate = new Date(year, month, 1)
+    const nextYear = nextMonthDate.getFullYear()
+    const nextMonth = nextMonthDate.getMonth() + 1
+
+    for (let rowIndex = 0; rowIndex < 6; rowIndex++) {
+      const row: MonthCell[] = []
+      for (let columnIndex = 0; columnIndex < 7; columnIndex++) {
+        const index = rowIndex * 7 + columnIndex
+        let cellYear = year
+        let cellMonth = month
+        let day = index - firstWeekday + 1
+        let muted = false
+        if (day < 1) {
+          cellYear = previousYear
+          cellMonth = previousMonth
+          day = previousDays + day
+          muted = true
+        } else if (day > currentDays) {
+          cellYear = nextYear
+          cellMonth = nextMonth
+          day = day - currentDays
+          muted = true
+        }
+        const dateValue = `${cellYear}-${this.pad2(cellMonth)}-${this.pad2(day)}`
+        row.push({
+          id: `${rowIndex}-${columnIndex}-${dateValue}`,
+          label: `${day}`,
+          dateValue: dateValue,
+          muted: muted,
+          active: dateValue === this.selectedDate,
+          dots: this.dotsForDate(dateValue, muted)
+        })
+      }
+      rows.push(row)
+    }
+    return rows
+  }
+
+  private refreshMonth(year: number, month: number): void {
+    this.visibleYear = year
+    this.visibleMonth = month
+    this.monthTitle = `${year}年${month}月`
+    this.monthRows = this.buildMonthRows(year, month)
+  }
+
+  private setSelectedDate(dateValue: string): void {
+    this.selectedDate = dateValue
+    this.selectedDateLabel = this.dateLabel(dateValue)
+    this.smartListTitle = `${this.selectedDateLabel}智能清单`
+    this.dayEventsLoaded = false
+    this.dayEvents = []
+    this.loadSelectedDayEvents(dateValue)
+  }
+
+  private goToday(): void {
+    const now = new Date()
+    const dateValue = this.formatDate(now)
+    this.refreshMonth(now.getFullYear(), now.getMonth() + 1)
+    this.setSelectedDate(dateValue)
+  }
+
+  private shiftSelectedDay(offset: number): void {
+    if (this.selectedDate.length === 0) {
+      this.goToday()
+      return
+    }
+    const base = new Date(`${this.selectedDate}T00:00:00`)
+    base.setDate(base.getDate() + offset)
+    const dateValue = this.formatDate(base)
+    this.refreshMonth(base.getFullYear(), base.getMonth() + 1)
+    this.setSelectedDate(dateValue)
+  }
+
+  private shiftVisibleMonth(offset: number): void {
+    const monthDate = new Date(this.visibleYear, this.visibleMonth - 1 + offset, 1)
+    this.refreshMonth(monthDate.getFullYear(), monthDate.getMonth() + 1)
   }
 
   private timeRangeOf(item: CalendarEvent): string {
@@ -166,21 +253,15 @@ struct MainPage {
   }
 
   private monthCellDate(cell: MonthCell): string {
-    if (cell.muted) {
-      return `2026-05-${cell.label.length === 1 ? `0${cell.label}` : cell.label}`
-    }
-    return `2026-06-${cell.label.length === 1 ? `0${cell.label}` : cell.label}`
+    return cell.dateValue
   }
 
   private selectMonthCell(cell: MonthCell): void {
     const dateValue = this.monthCellDate(cell)
-    const dateLabel = `${dateValue.substring(5, 7) === '05' ? 'May' : 'June'} ${Number(dateValue.substring(8, 10))}`
-    this.selectedDate = dateValue
-    this.selectedDateLabel = dateLabel
-    this.smartListTitle = `${dateLabel} Smart List`
-    this.dayEventsLoaded = false
-    this.dayEvents = []
-    this.loadSelectedDayEvents(dateValue)
+    if (cell.muted) {
+      this.refreshMonth(Number(dateValue.substring(0, 4)), Number(dateValue.substring(5, 7)))
+    }
+    this.setSelectedDate(dateValue)
   }
 
   @Builder
@@ -190,7 +271,12 @@ struct MainPage {
         Text('<')
           .fontSize(24)
           .fontColor('#111111')
-        Text('June 2026')
+          .width(34)
+          .textAlign(TextAlign.Center)
+          .onClick(() => {
+            this.shiftVisibleMonth(-1)
+          })
+        Text(this.monthTitle)
           .fontSize(22)
           .fontWeight(FontWeight.Bold)
           .fontColor('#111111')
@@ -199,10 +285,15 @@ struct MainPage {
         Text('>')
           .fontSize(24)
           .fontColor('#111111')
+          .width(34)
+          .textAlign(TextAlign.Center)
+          .onClick(() => {
+            this.shiftVisibleMonth(1)
+          })
       }
       .margin({ bottom: 12 })
       Row() {
-        ForEach(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], (label: string) => {
+        ForEach(['日', '一', '二', '三', '四', '五', '六'], (label: string) => {
           Text(label)
             .fontSize(13)
             .fontWeight(FontWeight.Bold)
@@ -245,6 +336,41 @@ struct MainPage {
           }, (cell: MonthCell) => cell.id)
         }
       }, (row: MonthCell[]) => row[0].id)
+
+      Row() {
+        Button('前一天')
+          .layoutWeight(1)
+          .height(34)
+          .fontSize(13)
+          .fontColor('#111111')
+          .backgroundColor('#F3F7F6')
+          .borderRadius(10)
+          .onClick(() => {
+            this.shiftSelectedDay(-1)
+          })
+        Button('今天')
+          .layoutWeight(1)
+          .height(34)
+          .margin({ left: 8, right: 8 })
+          .fontSize(13)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#6CA6A3')
+          .borderRadius(10)
+          .onClick(() => {
+            this.goToday()
+          })
+        Button('后一天')
+          .layoutWeight(1)
+          .height(34)
+          .fontSize(13)
+          .fontColor('#111111')
+          .backgroundColor('#F3F7F6')
+          .borderRadius(10)
+          .onClick(() => {
+            this.shiftSelectedDay(1)
+          })
+      }
+      .margin({ top: 12 })
     }
     .padding(18)
     .margin({ left: 28, right: 28, top: 4, bottom: 8 })
@@ -257,8 +383,8 @@ struct MainPage {
   private AppHeader(showProfile: boolean = true) {
     Row() {
       Row() {
-        Text('A3')
-          .fontSize(12)
+        Text('迹')
+          .fontSize(15)
           .fontWeight(FontWeight.Bold)
           .fontColor('#FFFFFF')
           .width(32)
@@ -266,7 +392,7 @@ struct MainPage {
           .textAlign(TextAlign.Center)
           .borderRadius(16)
           .backgroundColor('#6CA6A3')
-        Text('A3 Point')
+        Text('迹点')
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
           .fontColor('#111111')
@@ -274,7 +400,7 @@ struct MainPage {
       }
       .layoutWeight(1)
       if (showProfile) {
-        Text('Me')
+        Text('我')
           .fontSize(13)
           .fontWeight(FontWeight.Medium)
           .fontColor('#111111')
@@ -300,11 +426,11 @@ struct MainPage {
   @Builder
   private HeroSummary() {
     Column() {
-      Text('Good evening, Alex')
+      Text('晚上好')
         .fontSize(28)
         .fontWeight(FontWeight.Bold)
         .fontColor('#FFFFFF')
-      Text('AI Daily Summary: Today, finish API alignment, review AI sub-tasks, and keep one free slot for final editing.')
+      Text('今日建议：完成接口联调，复核智能拆解任务，并预留一段空闲时间做最终整理。')
         .fontSize(15)
         .fontColor('#F7FFFF')
         .lineHeight(22)
@@ -327,19 +453,19 @@ struct MainPage {
           .fontColor('#111111')
           .maxLines(2)
           .layoutWeight(1)
-        Text('Doc')
+        Text('目标')
           .fontSize(11)
           .fontColor(item.accent)
           .padding({ left: 8, right: 8, top: 5, bottom: 5 })
           .borderRadius(7)
           .backgroundColor('#F3F7F6')
       }
-      Text(`Due: ${item.due}`)
+      Text(`截止：${item.due}`)
         .fontSize(14)
         .fontColor('#111111')
         .margin({ top: 10 })
       Row() {
-        Text('Progress:')
+        Text('进度：')
           .fontSize(14)
           .fontColor('#111111')
           .layoutWeight(1)
@@ -371,7 +497,7 @@ struct MainPage {
     ScheduleCard({
       title: item.title,
       timeRange: this.timeRangeOf(item),
-      tag: item.type === 'subtask' ? 'AI Sub-task' : 'Schedule',
+      tag: item.type === 'subtask' ? '智能子任务' : '日程',
       accent: item.type === 'subtask' ? '#A69BCB' : '#6CA6A3'
     })
   }
@@ -379,11 +505,11 @@ struct MainPage {
   @Builder
   private EmptySelectedDay() {
     Column() {
-      Text('No schedules for this date')
+      Text('这一天还没有日程')
         .fontSize(18)
         .fontWeight(FontWeight.Bold)
         .fontColor('#111111')
-      Text('Tap Add Schedule to create one for the selected day.')
+      Text('点击“新增日程”，为选中的日期安排事项。')
         .fontSize(13)
         .fontColor('#686F6D')
         .margin({ top: 6 })
@@ -402,7 +528,7 @@ struct MainPage {
         this.AppHeader()
         this.HeroSummary()
         this.MonthCalendar()
-        this.SectionTitle('Long-term Goals')
+        this.SectionTitle('长期目标')
         Scroll() {
           Row() {
             ForEach(this.goalCards, (item: GoalCardItem) => {
@@ -427,7 +553,7 @@ struct MainPage {
           this.EmptySelectedDay()
         }
 
-        Button('Add Schedule')
+        Button('新增日程')
           .width('86%')
           .height(46)
           .margin({ top: 6, bottom: 20 })
@@ -441,7 +567,7 @@ struct MainPage {
               }
             })
           })
-        Button('Manage Schedules')
+        Button('管理日程')
           .width('86%')
           .height(44)
           .margin({ bottom: 20 })
@@ -465,23 +591,23 @@ struct MainPage {
     Scroll() {
       Column() {
         this.AppHeader()
-        Text('AI Schedule Import & Assistant')
+        Text('智能日程导入')
           .fontSize(28)
           .fontWeight(FontWeight.Bold)
           .fontColor('#111111')
           .padding({ left: 28, right: 28, top: 18, bottom: 20 })
 
         Column() {
-          Text('Scan or Upload')
+          Text('拍照或上传')
             .fontSize(28)
             .fontWeight(FontWeight.Bold)
             .fontColor('#111111')
-          Text('Schedule Source')
+          Text('日程来源')
             .fontSize(28)
             .fontWeight(FontWeight.Bold)
             .fontColor('#111111')
           Row() {
-            Button('Camera')
+            Button('拍照')
               .layoutWeight(1)
               .height(54)
               .backgroundColor('#FFFFFF')
@@ -491,7 +617,7 @@ struct MainPage {
               .onClick(() => {
                 this.openPage('pages/ImportSchedulePage')
               })
-            Button('Document')
+            Button('文档')
               .layoutWeight(1)
               .height(54)
               .margin({ left: 12 })
@@ -514,21 +640,21 @@ struct MainPage {
         .backgroundColor('#EAF6F2')
 
         Column() {
-          Text('AI Recognition Result')
+          Text('智能识别结果')
             .fontSize(24)
             .fontWeight(FontWeight.Bold)
             .fontColor('#111111')
             .margin({ bottom: 16 })
           Column() {
-            Text('CS101 Guest Lecture')
+            Text('课程讲座')
               .fontSize(17)
               .fontWeight(FontWeight.Bold)
               .fontColor('#111111')
-            Text('Friday 2PM, Room 301')
+            Text('周五 14:00，301教室')
               .fontSize(16)
               .fontColor('#111111')
               .margin({ top: 4 })
-            Text('Club Meeting 路 Thursday 6PM')
+            Text('社团会议 · 周四 18:00')
               .fontSize(16)
               .fontColor('#111111')
               .margin({ top: 16 })
@@ -538,7 +664,7 @@ struct MainPage {
           .borderRadius(12)
           .backgroundColor('#FFFFFF')
           Row() {
-            Button('Confirm')
+            Button('确认')
               .layoutWeight(1)
               .height(46)
               .backgroundColor('#6CA6A3')
@@ -546,7 +672,7 @@ struct MainPage {
               .onClick(() => {
                 this.openPage('pages/ImportSchedulePage')
               })
-            Button('Adjust')
+            Button('调整')
               .layoutWeight(1)
               .height(46)
               .margin({ left: 14 })
@@ -563,7 +689,7 @@ struct MainPage {
         .borderRadius(18)
         .backgroundColor('#E8E1F4')
 
-        Button('Start Long Goal AI Planning')
+        Button('开始长期目标智能拆解')
           .width('86%')
           .height(46)
           .margin({ bottom: 24 })
@@ -580,7 +706,7 @@ struct MainPage {
   @Builder
   private GoalNodeCard(item: GoalNode, widthValue: number) {
     Column() {
-      Text(item.completed ? 'Completed' : 'Stage')
+      Text(item.completed ? '已完成' : '阶段')
         .fontSize(12)
         .fontWeight(FontWeight.Bold)
         .fontColor(item.color === '#7BAAA7' || item.color === '#E99582' ? '#F8FFFF' : '#5C6462')
@@ -611,7 +737,7 @@ struct MainPage {
   private DashboardTab() {
     Scroll() {
       Column() {
-        Text('A3 Point Goal Board')
+        Text('迹点目标看板')
           .fontSize(26)
           .fontWeight(FontWeight.Bold)
           .fontColor('#111111')
@@ -620,10 +746,10 @@ struct MainPage {
           .padding({ top: 28, bottom: 18 })
 
         Column() {
-          Text('Major goal')
+          Text('主要目标')
             .fontSize(23)
             .fontColor('#111111')
-          Text('A3 Preliminary Submission')
+          Text('作品材料提交')
             .fontSize(30)
             .fontWeight(FontWeight.Bold)
             .fontColor('#111111')
@@ -635,7 +761,7 @@ struct MainPage {
         .backgroundColor('#FFFFFF')
         .shadow({ radius: 14, color: '#1A000000', offsetX: 0, offsetY: 8 })
 
-        Text('Goal Stages')
+        Text('目标阶段')
           .fontSize(24)
           .fontWeight(FontWeight.Bold)
           .fontColor('#111111')
@@ -652,14 +778,14 @@ struct MainPage {
         .padding({ left: 28, right: 16, bottom: 22 })
 
         TodayRecommendationCard({
-          title: 'Smart Slot: 45 mins free now',
+          title: '智能推荐：当前空闲45分钟',
           timeRange: '20:00 - 20:45',
-          reason: 'AI suggests reviewing the API plan before final editing.'
+          reason: '建议先复核接口方案，再进入最终整理。'
         })
         .margin({ left: 28, right: 28, bottom: 14 })
 
         Column() {
-          Text('Timeline')
+          Text('时间线')
             .fontSize(26)
             .fontWeight(FontWeight.Bold)
             .fontColor('#111111')
@@ -670,16 +796,16 @@ struct MainPage {
             .backgroundColor('#E7E5E1')
             .margin({ top: 22 })
           Row() {
-            Text('Jun 1\nStarted')
+            Text('6月1日\n开始')
               .fontSize(14)
               .fontColor('#111111')
               .layoutWeight(1)
-            Text('Jun 4\nOngoing')
+            Text('6月4日\n进行中')
               .fontSize(14)
               .fontColor('#111111')
               .textAlign(TextAlign.Center)
               .layoutWeight(1)
-            Text('Jun 7\nGoal')
+            Text('6月7日\n截止')
               .fontSize(14)
               .fontColor('#111111')
               .textAlign(TextAlign.Center)
@@ -693,7 +819,7 @@ struct MainPage {
         .backgroundColor('#FFFFFF')
         .shadow({ radius: 10, color: '#16000000', offsetX: 0, offsetY: 5 })
 
-        Button('Open Full Dashboard')
+        Button('打开完整看板')
           .width('86%')
           .height(46)
           .margin({ bottom: 24 })
@@ -711,37 +837,33 @@ struct MainPage {
   private ProfileTab() {
     Scroll() {
       Column() {
-        Column()
-          .height(140)
-          .width('100%')
-          .backgroundColor('#7BAAA7')
         Text(sessionStore.currentNickname())
           .fontSize(28)
           .fontWeight(FontWeight.Bold)
           .fontColor('#111111')
-          .margin({ top: -10 })
-        Text('Computer Science')
+          .margin({ top: 32 })
+        Text('专注日程与目标管理')
           .fontSize(18)
           .fontColor('#111111')
           .margin({ top: 4 })
 
-        this.SectionTitle('Personal Stats')
+        this.SectionTitle('个人统计')
         Row() {
-          this.StatCard('Tasks\nCompleted', '452', '#7BAAA7')
-          this.StatCard('Study\nHours', '120h', '#DCD6F2')
-          this.StatCard('Goal\nStreaks', '14 days', '#F5D8C8')
+          this.StatCard('完成\n任务', '452', '#7BAAA7')
+          this.StatCard('专注\n时长', '120h', '#DCD6F2')
+          this.StatCard('连续\n达成', '14天', '#F5D8C8')
         }
         .padding({ left: 28, right: 28 })
 
-        this.SectionTitle('Settings')
-        this.SettingRow('Manage Schedules', 'pages/ManageSchedulePage')
-        this.SettingRow('Privacy')
-        this.SettingRow('Import Settings')
-        this.SettingRow('Theme')
-        this.SettingRow('Login / Register', 'pages/AuthPage')
-        this.SettingRow('Permission Guide', 'pages/PermissionGuidePage')
-        this.SettingRow('Manage Custom Projects', 'pages/ProjectManagePage')
-        this.SettingRow('Create Long-term Goal', 'pages/CreateLongEventPage')
+        this.SectionTitle('设置')
+        this.SettingRow('管理日程', 'pages/ManageSchedulePage')
+        this.SettingRow('隐私')
+        this.SettingRow('导入设置')
+        this.SettingRow('主题')
+        this.SettingRow('登录 / 注册', 'pages/AuthPage')
+        this.SettingRow('权限说明', 'pages/PermissionGuidePage')
+        this.SettingRow('管理长期目标', 'pages/ProjectManagePage')
+        this.SettingRow('创建长期目标', 'pages/CreateLongEventPage')
       }
     }
     .layoutWeight(1)
@@ -795,19 +917,125 @@ struct MainPage {
   }
 
   @Builder
+  private NavIcon(id: string, active: boolean) {
+    Stack() {
+      if (id === 'calendar') {
+        Column() {
+          Row() {
+            Column()
+              .width(5)
+              .height(5)
+              .borderRadius(3)
+              .backgroundColor(active ? '#5E908D' : '#7F8583')
+            Column()
+              .width(5)
+              .height(5)
+              .borderRadius(3)
+              .backgroundColor(active ? '#5E908D' : '#7F8583')
+              .margin({ left: 5 })
+          }
+          .margin({ bottom: 5 })
+          Row() {
+            Column()
+              .width(5)
+              .height(5)
+              .borderRadius(3)
+              .backgroundColor(active ? '#5E908D' : '#7F8583')
+            Column()
+              .width(5)
+              .height(5)
+              .borderRadius(3)
+              .backgroundColor(active ? '#5E908D' : '#7F8583')
+              .margin({ left: 5 })
+          }
+        }
+        .width(22)
+        .height(22)
+        .padding(4)
+        .border({ width: 2, color: active ? '#5E908D' : '#7F8583' })
+        .borderRadius(7)
+      } else if (id === 'ai') {
+        Stack() {
+          Column()
+            .width(18)
+            .height(3)
+            .borderRadius(2)
+            .backgroundColor(active ? '#5E908D' : '#7F8583')
+            .rotate({ angle: 34 })
+          Column()
+            .width(18)
+            .height(3)
+            .borderRadius(2)
+            .backgroundColor(active ? '#5E908D' : '#7F8583')
+            .rotate({ angle: -34 })
+          Circle()
+            .width(8)
+            .height(8)
+            .fill(active ? '#5E908D' : '#7F8583')
+            .position({ x: 8, y: 0 })
+          Circle()
+            .width(8)
+            .height(8)
+            .fill(active ? '#5E908D' : '#7F8583')
+            .position({ x: 0, y: 15 })
+          Circle()
+            .width(8)
+            .height(8)
+            .fill(active ? '#5E908D' : '#7F8583')
+            .position({ x: 16, y: 15 })
+        }
+        .width(24)
+        .height(24)
+      } else if (id === 'dashboard') {
+        Row() {
+          Column()
+            .width(5)
+            .height(12)
+            .borderRadius(3)
+            .backgroundColor(active ? '#5E908D' : '#7F8583')
+          Column()
+            .width(5)
+            .height(20)
+            .borderRadius(3)
+            .backgroundColor(active ? '#5E908D' : '#7F8583')
+            .margin({ left: 5 })
+          Column()
+            .width(5)
+            .height(16)
+            .borderRadius(3)
+            .backgroundColor(active ? '#5E908D' : '#7F8583')
+            .margin({ left: 5 })
+        }
+        .height(24)
+        .alignItems(VerticalAlign.Bottom)
+      } else {
+        Column() {
+          Circle()
+            .width(9)
+            .height(9)
+            .fill(active ? '#5E908D' : '#7F8583')
+          Column()
+            .width(22)
+            .height(11)
+            .borderRadius(8)
+            .backgroundColor(active ? '#5E908D' : '#7F8583')
+            .margin({ top: 3 })
+        }
+        .width(24)
+        .height(24)
+        .alignItems(HorizontalAlign.Center)
+      }
+    }
+    .width(54)
+    .height(30)
+  }
+
+  @Builder
   private BottomNav() {
     Row() {
       ForEach(this.navItems, (item: NavItem) => {
         Column() {
-          Text(item.icon)
-            .fontSize(13)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(this.activeTab === item.id ? '#5E908D' : '#7F8583')
-            .width(54)
-            .height(30)
-            .textAlign(TextAlign.Center)
-            .borderRadius(10)
-            .backgroundColor(this.activeTab === item.id ? '#DDECEA' : '#00000000')
+          this.NavIcon(item.id, this.activeTab === item.id)
           Text(item.label)
             .fontSize(12)
             .fontColor(this.activeTab === item.id ? '#5E908D' : '#7F8583')

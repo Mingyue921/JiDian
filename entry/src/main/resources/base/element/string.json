@@ -2,15 +2,19 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "module description"
+      "value": "迹点模块"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "description"
+      "value": "迹点入口"
     },
     {
       "name": "EntryAbility_label",
-      "value": "label"
+      "value": "迹点"
+    },
+    {
+      "name": "calendar_permission_reason",
+      "value": "用于读取系统日历并将迹点日程同步到系统日历"
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { router } from '@kit.ArkUI'
+﻿import { router } from '@kit.ArkUI'
 import { backendApi } from '../data/api/BackendApi'
 import { sessionStore } from '../data/session/SessionStore'
 
@@ -9,12 +9,12 @@ interface CreateEventParams {
 @Entry
 @Component
 struct CreateEventPage {
-  @State title: string = 'Team daily sync'
+  @State title: string = '每日同步'
   @State startTime: string = '2026-06-04 22:00'
   @State endTime: string = '2026-06-04 22:10'
   @State reminderMinutes: string = '10'
   @State repeatRule: string = ''
-  @State saveStatus: string = 'Ready to save'
+  @State saveStatus: string = '准备保存'
 
   aboutToAppear(): void {
     const params = router.getParams() as CreateEventParams
@@ -29,7 +29,7 @@ struct CreateEventPage {
   }
 
   private saveEvent(): void {
-    this.saveStatus = 'Saving schedule...'
+    this.saveStatus = '正在保存日程...'
     backendApi.createEvent({
       user_id: sessionStore.currentUserId(),
       title: this.title,
@@ -39,11 +39,11 @@ struct CreateEventPage {
       reminder_minutes: [Number(this.reminderMinutes || 10)],
       rrule: this.repeatRule,
       sync_status: 'pending',
-      source: 'manual'
+      source: '手动'
     }).then(() => {
-      this.saveStatus = 'Schedule saved'
+      this.saveStatus = '日程已保存'
     }).catch((error: Error) => {
-      this.saveStatus = `Save failed: ${error.message}`
+      this.saveStatus = `保存失败： ${error.message}`
     })
   }
 
@@ -75,7 +75,7 @@ struct CreateEventPage {
           .onClick(() => {
             this.goHome()
           })
-        Text('Create Schedule')
+        Text('创建日程')
           .fontSize(25)
           .fontWeight(FontWeight.Bold)
           .fontColor('#111111')
@@ -84,7 +84,7 @@ struct CreateEventPage {
       .padding({ left: 24, right: 24, top: 30, bottom: 12 })
 
       Column() {
-        Text('New calendar block')
+        Text('新日程')
           .fontSize(17)
           .fontColor('#FFFFFF')
         Text(this.title)
@@ -101,19 +101,19 @@ struct CreateEventPage {
       .shadow({ radius: 14, color: '#24000000', offsetX: 0, offsetY: 8 })
 
       Column() {
-        this.Field('Schedule title', this.title, (value: string) => {
+        this.Field('日程标题', this.title, (value: string) => {
           this.title = value
         })
-        this.Field('Start time', this.startTime, (value: string) => {
+        this.Field('开始时间', this.startTime, (value: string) => {
           this.startTime = value
         })
-        this.Field('End time', this.endTime, (value: string) => {
+        this.Field('结束时间', this.endTime, (value: string) => {
           this.endTime = value
         })
-        this.Field('Reminder minutes', this.reminderMinutes, (value: string) => {
+        this.Field('提前提醒分钟', this.reminderMinutes, (value: string) => {
           this.reminderMinutes = value
         })
-        this.Field('Repeat rule', this.repeatRule, (value: string) => {
+        this.Field('重复规则', this.repeatRule, (value: string) => {
           this.repeatRule = value
         })
       }
@@ -123,7 +123,7 @@ struct CreateEventPage {
       .backgroundColor('#FFFFFF')
       .shadow({ radius: 10, color: '#12000000', offsetX: 0, offsetY: 5 })
 
-      Button('Save to Calendar')
+      Button('保存到日历')
         .width('86%')
         .height(48)
         .margin({ top: 18 })
@@ -135,7 +135,7 @@ struct CreateEventPage {
 
       Text(this.saveStatus)
         .fontSize(13)
-        .fontColor(this.saveStatus.indexOf('failed') >= 0 ? '#B45309' : '#5E908D')
+        .fontColor(this.saveStatus.indexOf('失败') >= 0 ? '#B45309' : '#5E908D')
         .margin({ top: 12 })
 
       Blank()
@@ -146,3 +146,4 @@ struct CreateEventPage {
     .backgroundColor('#EEF8F4')
   }
 }
+

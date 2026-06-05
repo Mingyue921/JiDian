@@ -3,7 +3,7 @@ export struct ProgressCard {
   title: string = ''
   progress: number = 0
   deadline: string = ''
-  statusText: string = 'On track'
+  statusText: string = '进展正常'
 
   build() {
     Column() {
@@ -21,11 +21,11 @@ export struct ProgressCard {
         }
         .margin({ right: 18 })
         Column() {
-          Text(`${this.progress}% Complete`)
+          Text(`已完成 ${this.progress}%`)
             .fontSize(26)
             .fontWeight(FontWeight.Bold)
             .fontColor('#FFFFFF')
-          Text(`Due: ${this.deadline}`)
+          Text(`截止：${this.deadline}`)
             .fontSize(17)
             .fontColor('#F8FFFF')
             .margin({ top: 8 })

@@ -1,4 +1,4 @@
-import { router } from '@kit.ArkUI'
+﻿import { router } from '@kit.ArkUI'
 import { ApiResponse } from '../data/api/ApiClient'
 import { backendApi } from '../data/api/BackendApi'
 import { demoMaterialText } from '../data/mock/MockData'
@@ -25,7 +25,7 @@ interface AiDecomposeData {
 @Component
 struct AiDecomposeResultPage {
   @State items: AiSubtask[] = []
-  @State statusText: string = 'AI planning is ready'
+  @State statusText: string = '智能拆解已准备'
 
   aboutToAppear(): void {
     this.loadAiResult()
@@ -36,29 +36,29 @@ struct AiDecomposeResultPage {
   }
 
   private loadAiResult(): void {
-    this.statusText = 'AI is generating sub-tasks from DDL and materials'
+    this.statusText = '正在根据截止时间和材料生成子任务'
     backendApi.aiDecompose({
       user_id: sessionStore.currentUserId(),
-      title: 'A3 Preliminary Submission',
+      title: '作品材料提交',
       deadline: '2026-06-07 24:00',
       materialText: demoMaterialText,
       dailyAvailableMinutes: 120
     }).then((response) => {
       const envelope = JSON.parse(response.body) as ApiEnvelope<AiDecomposeData>
       this.items = envelope.data.subtasks
-      this.statusText = `Generated ${this.items.length} sub-tasks`
+      this.statusText = `已生成 ${this.items.length} 个子任务`
     }).catch((error: Error) => {
-      this.statusText = `AI planning failed: ${error.message}`
+      this.statusText = `智能拆解失败： ${error.message}`
     })
   }
 
   private async confirmCreate(): Promise<void> {
     if (this.items.length === 0) {
-      this.statusText = 'No sub-task to create'
+      this.statusText = '暂无可创建的子任务'
       return
     }
     try {
-      this.statusText = 'Writing AI sub-tasks...'
+      this.statusText = '正在写入智能子任务...'
       const writes: Promise<ApiResponse>[] = []
       this.items.forEach((item: AiSubtask) => {
         writes.push(backendApi.createSubTask({
@@ -71,11 +71,11 @@ struct AiDecomposeResultPage {
         }))
       })
       await Promise.all(writes)
-      this.statusText = 'AI sub-tasks created'
+      this.statusText = '智能子任务已创建'
       router.pushUrl({ url: 'pages/LongEventDetailPage' })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      this.statusText = `Write failed: ${message}`
+      this.statusText = `写入失败： ${message}`
     }
   }
 
@@ -89,12 +89,12 @@ struct AiDecomposeResultPage {
           .onClick(() => {
             this.goHome()
           })
-        Text('AI Sub-task Plan')
+        Text('智能子任务计划')
           .fontSize(25)
           .fontWeight(FontWeight.Bold)
           .fontColor('#111111')
           .layoutWeight(1)
-        Text('Refresh')
+        Text('刷新')
           .fontSize(14)
           .fontColor('#5E908D')
           .onClick(() => {
@@ -104,10 +104,10 @@ struct AiDecomposeResultPage {
       .padding({ left: 24, right: 24, top: 30, bottom: 12 })
 
       Column() {
-        Text('AI Assistant')
+        Text('智能助手')
           .fontSize(18)
           .fontColor('#FFFFFF')
-        Text('Structured plan from requirements')
+        Text('根据需求生成的执行计划')
           .fontSize(26)
           .fontWeight(FontWeight.Bold)
           .fontColor('#FFFFFF')
@@ -127,7 +127,7 @@ struct AiDecomposeResultPage {
           ForEach(this.items, (item: AiSubtask) => {
             Column() {
               Row() {
-                Text('AI')
+                Text('智能')
                   .fontSize(12)
                   .fontWeight(FontWeight.Bold)
                   .fontColor('#6CA6A3')
@@ -142,7 +142,7 @@ struct AiDecomposeResultPage {
                     .fontWeight(FontWeight.Bold)
                     .fontColor('#111111')
                     .maxLines(2)
-                  Text(`${item.due_date} · ${item.estimated_duration} mins`)
+                  Text(`${item.due_date} · ${item.estimated_duration} 分钟`)
                     .fontSize(13)
                     .fontColor('#686F6D')
                     .margin({ top: 6 })
@@ -150,7 +150,7 @@ struct AiDecomposeResultPage {
                 .layoutWeight(1)
                 .margin({ left: 12 })
               }
-              Text(item.reason ? item.reason : 'AI arranged this task based on DDL, material scope, and available time.')
+              Text(item.reason ? item.reason : '系统根据截止时间、材料范围和可用时间安排了这个任务。')
                 .fontSize(13)
                 .fontColor('#686F6D')
                 .lineHeight(19)
@@ -166,7 +166,7 @@ struct AiDecomposeResultPage {
       }
       .layoutWeight(1)
 
-      Button('Confirm Create')
+      Button('确认创建')
         .width('86%')
         .height(48)
         .margin({ bottom: 10 })
@@ -175,7 +175,7 @@ struct AiDecomposeResultPage {
         .onClick(() => {
           this.confirmCreate()
         })
-      Button('View Goal Detail')
+      Button('查看目标详情')
         .width('86%')
         .height(44)
         .margin({ bottom: 18 })
@@ -190,3 +190,4 @@ struct AiDecomposeResultPage {
     .backgroundColor('#EEF8F4')
   }
 }
+

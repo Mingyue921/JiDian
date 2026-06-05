@@ -1,4 +1,4 @@
-import { Subtask } from '../data/model/Models'
+﻿import { Subtask } from '../data/model/Models'
 
 @Component
 export struct TimelineView {
@@ -9,7 +9,7 @@ export struct TimelineView {
       ForEach(this.items, (item: Subtask) => {
         Row() {
           Column() {
-            Text(item.completed ? '✓' : 'A3')
+            Text(item.completed ? '✓' : '迹')
               .fontSize(12)
               .fontWeight(FontWeight.Bold)
               .fontColor(item.completed ? '#FFFFFF' : '#6CA6A3')
@@ -32,7 +32,7 @@ export struct TimelineView {
               .fontWeight(FontWeight.Bold)
               .fontColor('#111111')
               .maxLines(2)
-            Text(`Due ${item.deadline.substring(0, 10)} · ${item.estimatedMinutes} mins`)
+            Text(`截止 ${item.deadline.substring(0, 10)} · ${item.estimatedMinutes} 分钟`)
               .fontSize(13)
               .fontColor('#686F6D')
               .margin({ top: 5 })
@@ -49,3 +49,4 @@ export struct TimelineView {
     .width('100%')
   }
 }
+

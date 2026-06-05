@@ -27,7 +27,7 @@ export struct SubtaskCheckItem {
           .fontColor(this.completed ? '#7F8583' : '#111111')
           .decoration({ type: this.completed ? TextDecorationType.LineThrough : TextDecorationType.None })
           .maxLines(2)
-        Text(`Due ${this.deadline} · ${this.minutes} mins`)
+        Text(`截止 ${this.deadline} · ${this.minutes} 分钟`)
           .fontSize(13)
           .fontColor('#686F6D')
           .margin({ top: 6 })
