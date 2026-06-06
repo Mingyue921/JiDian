@@ -1,57 +1,12 @@
 const { ModelClient } = require('./modelClient');
-const { decomposePrompt, intakePrompt, recommendPrompt } = require('./prompts');
-
-function asDateText(value, fallback) {
-  const text = String(value || '').slice(0, 10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : fallback;
-}
-
-function normalizeSubtasks(payload, fallback) {
-  const items = Array.isArray(payload?.subtasks) ? payload.subtasks : [];
-  const normalized = items
-    .map(item => ({
-      title: String(item.title || '').trim(),
-      due_date: asDateText(item.due_date || item.deadline, ''),
-      estimated_duration: Math.min(360, Math.max(30, Number(item.estimated_duration || item.estimatedMinutes || 60))),
-      completed: false,
-      reason: String(item.reason || '').trim()
-    }))
-    .filter(item => item.title && item.due_date);
-  return normalized.length > 0 ? normalized : fallback;
-}
-
-function normalizeRecommendations(payload, fallback) {
-  const items = Array.isArray(payload?.recommendations) ? payload.recommendations : [];
-  const normalized = items
-    .map(item => ({
-      subtask_id: Number(item.subtask_id || item.subtaskId || item.id),
-      title: String(item.title || '').trim(),
-      start_time: String(item.start_time || item.startTime || ''),
-      end_time: String(item.end_time || item.endTime || ''),
-      reason: String(item.reason || '').trim() || 'Recommended by AI based on deadline and free time.'
-    }))
-    .filter(item => item.subtask_id && item.title && item.start_time && item.end_time);
-  return normalized.length > 0 ? normalized : fallback;
-}
-
-function normalizeIntake(payload, fallbackValue, body, nextIntakeId) {
-  const title = String(payload?.title || '').trim();
-  const startTime = String(payload?.start_time || payload?.startTime || '');
-  const endTime = String(payload?.end_time || payload?.endTime || '');
-  if (!title || !startTime || !endTime) {
-    return fallbackValue();
-  }
-  return {
-    intake_id: nextIntakeId(),
-    source: body.source || 'text_share',
-    title,
-    start_time: startTime,
-    end_time: endTime,
-    location: String(payload.location || ''),
-    confidence: Math.max(0, Math.min(1, Number(payload.confidence || 0.82))),
-    raw_text: String(body.text || body.raw_text || body.image_ocr_text || '')
-  };
-}
+const { decomposePrompt, intakePrompt, recommendPrompt, reschedulePrompt } = require('./prompts');
+const { sanitizeForModel } = require('./privacySanitizer');
+const {
+  normalizeIntake,
+  normalizeRecommendations,
+  normalizeReschedule,
+  normalizeSubtasks
+} = require('./validators');
 
 function createAiService(deps) {
   const client = new ModelClient(process.env);
@@ -74,9 +29,13 @@ function createAiService(deps) {
   return {
     async decomposeLongEvent(body) {
       return withFallback('decompose', async () => {
-        const payload = await client.chatJson(decomposePrompt(body));
+        const sanitized = sanitizeForModel(body);
+        const payload = await client.chatJson(decomposePrompt(sanitized.data));
         const fallback = deps.decomposeLongEvent(body);
-        return normalizeSubtasks(payload, fallback);
+        return normalizeSubtasks(payload, fallback, {
+          finalDeadline: body.deadline || body.final_ddl,
+          privacy: sanitized.meta
+        });
       }, () => deps.decomposeLongEvent(body));
     },
 
@@ -91,18 +50,56 @@ function createAiService(deps) {
           free_slots: deps.getFreeSlotsForDate(userId, date),
           pending_subtasks: pending
         };
-        const payload = await client.chatJson(recommendPrompt(input));
+        const sanitized = sanitizeForModel(input);
+        const payload = await client.chatJson(recommendPrompt(sanitized.data));
         const fallback = deps.recommendSlots(userId, date, candidates);
-        return normalizeRecommendations(payload, fallback);
+        return normalizeRecommendations(payload, fallback, {
+          freeSlots: input.free_slots,
+          privacy: sanitized.meta
+        });
       }, () => deps.recommendSlots(userId, date, candidates));
     },
 
     async parseSchedule(body) {
       return withFallback('intake-parse', async () => {
-        const payload = await client.chatJson(intakePrompt(body));
+        const sanitized = sanitizeForModel(body);
+        const payload = await client.chatJson(intakePrompt(sanitized.data));
         const fallbackValue = () => deps.parseScheduleText(body.text || body.raw_text || body.image_ocr_text, body.source);
-        return normalizeIntake(payload, fallbackValue, body, deps.nextIntakeId);
+        return normalizeIntake(payload, fallbackValue, body, deps.nextIntakeId, {
+          existingEvents: body.existing_events || [],
+          privacy: sanitized.meta
+        });
       }, () => deps.parseScheduleText(body.text || body.raw_text || body.image_ocr_text, body.source));
+    },
+
+    async reschedule(body) {
+      return withFallback('reschedule', async () => {
+        const userId = Number(body.user_id || body.userId || 1);
+        const date = String(body.date || body.reference_date || '');
+        const freeSlots = Array.isArray(body.free_slots) ? body.free_slots : (date ? deps.getFreeSlotsForDate(userId, date) : []);
+        const input = {
+          user_id: userId,
+          date,
+          goal: body.goal || body.long_event || null,
+          final_deadline: body.final_ddl || body.deadline || body.goal?.final_ddl,
+          subtasks: body.subtasks || [],
+          events: body.events || [],
+          free_slots: freeSlots,
+          daily_available_minutes: body.dailyAvailableMinutes || body.daily_available_minutes || 120
+        };
+        const sanitized = sanitizeForModel(input);
+        const payload = await client.chatJson(reschedulePrompt(sanitized.data));
+        const fallback = deps.reschedule(body, freeSlots);
+        return normalizeReschedule(payload, fallback, {
+          freeSlots,
+          privacy: sanitized.meta
+        });
+      }, () => {
+        const userId = Number(body.user_id || body.userId || 1);
+        const date = String(body.date || body.reference_date || '');
+        const freeSlots = Array.isArray(body.free_slots) ? body.free_slots : (date ? deps.getFreeSlotsForDate(userId, date) : []);
+        return deps.reschedule(body, freeSlots);
+      });
     },
 
     status() {

@@ -438,10 +438,18 @@ function decomposeLongEvent(body) {
   return baseNames.map((name, index) => {
     const due = new Date(deadline.getTime());
     due.setDate(deadline.getDate() - Math.max(0, (baseNames.length - 1 - index) * stepDays));
+    const id = `task_${index + 1}`;
     return {
+      id,
       title: `${name}: ${title}`,
       due_date: `${due.getFullYear()}-${pad2(due.getMonth() + 1)}-${pad2(due.getDate())}`,
       estimated_duration: Math.min(240, Math.max(45, Math.round(dailyMinutes * (index === 2 ? 1.5 : 1)))),
+      priority: index <= 1 || index === baseNames.length - 1 ? 'high' : 'medium',
+      depends_on: index === 0 ? [] : [`task_${index}`],
+      splittable: index !== baseNames.length - 1,
+      checkpoint: index === baseNames.length - 1 || /review|final|summary|rehearse/i.test(name),
+      risk_level: index >= baseNames.length - 2 ? 'high' : 'medium',
+      critical_path: true,
       completed: false,
       reason: index === 0 ? 'Start from requirement clarification to reduce planning risk.' : 'Scheduled before the final DDL with buffer.'
     };
@@ -473,6 +481,75 @@ function parseScheduleText(text, source) {
     end_time: formatDateTime(end),
     location: raw.match(/(?:地点|location)[:： ]([^,，。]+)/i)?.[1] || '',
     confidence: dateMatch && timeMatch ? 0.92 : 0.62,
+    raw_text: raw
+  };
+}
+
+function parseScheduleTextEnhanced(text, source) {
+  const raw = String(text || '');
+  const now = new Date();
+  const dateMatch = raw.match(/(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
+  const monthDayMatch = raw.match(/(?<!\d)(\d{1,2})[-/.月](\d{1,2})(?:日|号)?/);
+  const weekMatch = raw.match(/(?:下周|下星期|下礼拜|本周|这周|周|星期|礼拜)([一二三四五六日天1-7])/);
+  const relativeMatch = raw.match(/(今天|今晚|明天|明晚|后天|大后天|DDL前一天|ddl前一天)/i);
+  const timeMatch = raw.match(/(?<!\d)(\d{1,2})(?:[:：点时](\d{2})?)?(?!\d)(?:\s*[-~至到]\s*(\d{1,2})(?:[:：点时](\d{2})?)?(?!\d))?/);
+  const period = raw.match(/(上午|中午|下午|晚上|晚间|今晚|明晚)/)?.[1] || '';
+  const title = raw.replace(/\s+/g, ' ').slice(0, 48).trim() || 'Imported schedule';
+  let date = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+  if (dateMatch) {
+    date = new Date(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3]), 0, 0, 0);
+  } else if (relativeMatch) {
+    const textValue = relativeMatch[1].toLowerCase();
+    const offset = textValue.includes('大后天') ? 3 : textValue.includes('后天') ? 2 : textValue.includes('明') ? 1 : textValue.includes('ddl') ? 6 : 0;
+    date.setDate(date.getDate() + offset);
+  } else if (weekMatch) {
+    const weekMap = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '日': 0, '天': 0, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 0 };
+    const target = weekMap[weekMatch[1]];
+    const current = date.getDay();
+    let offset = (target - current + 7) % 7;
+    if (raw.includes('下周') || raw.includes('下星期') || raw.includes('下礼拜') || offset === 0) {
+      offset += 7;
+    }
+    date.setDate(date.getDate() + offset);
+  } else if (monthDayMatch) {
+    date = new Date(now.getFullYear(), Number(monthDayMatch[1]) - 1, Number(monthDayMatch[2]), 0, 0, 0);
+  } else {
+    date = new Date(2026, 5, 4, 0, 0, 0);
+  }
+  let startHour = timeMatch ? Number(timeMatch[1]) : 9;
+  const startMinute = timeMatch && timeMatch[2] ? Number(timeMatch[2]) : 0;
+  if ((period.includes('下午') || period.includes('晚上') || period.includes('晚间')) && startHour < 12) {
+    startHour += 12;
+  }
+  if (period.includes('中午') && startHour < 11) {
+    startHour = 12;
+  }
+  let endHour = timeMatch && timeMatch[3] ? Number(timeMatch[3]) : startHour + 1;
+  const endMinute = timeMatch && timeMatch[4] ? Number(timeMatch[4]) : startMinute;
+  if ((period.includes('下午') || period.includes('晚上') || period.includes('晚间')) && endHour < 12) {
+    endHour += 12;
+  }
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate(), startHour, startMinute, 0);
+  const end = new Date(date.getFullYear(), date.getMonth(), date.getDate(), endHour, endMinute, 0);
+  const uncertain = [];
+  if (!dateMatch && !relativeMatch && !weekMatch && !monthDayMatch) {
+    uncertain.push('date');
+  }
+  if (!timeMatch) {
+    uncertain.push('time');
+  }
+  return {
+    intake_id: nextIntakeId++,
+    source: source || 'text_share',
+    title,
+    start_time: formatDateTime(start),
+    end_time: formatDateTime(end),
+    location: raw.match(/(?:地点|地址|location|room|教室)[:：]?\s*([^,，。\n]+)/i)?.[1] || '',
+    confidence: uncertain.length === 0 ? 0.92 : 0.62,
+    uncertain_fields: uncertain,
+    need_user_confirm: uncertain.length > 0,
+    conflicts: [],
+    reason: uncertain.length === 0 ? 'Parsed explicit date and time from shared text.' : 'Some fields were inferred and should be confirmed.',
     raw_text: raw
   };
 }
@@ -535,6 +612,55 @@ function recommendSlots(userId, date, candidates) {
   return result;
 }
 
+function reschedulePlan(body, providedFreeSlots) {
+  const subtasksInput = Array.isArray(body.subtasks) && body.subtasks.length > 0 ? body.subtasks : subTasks;
+  const undone = subtasksInput
+    .filter(item => !(item.completed || item.is_completed === 1))
+    .sort((a, b) => String(a.due_date || a.deadline).localeCompare(String(b.due_date || b.deadline)));
+  const date = String(body.date || body.reference_date || datePart(formatDateTime(new Date())));
+  const freeSlots = Array.isArray(providedFreeSlots) ? providedFreeSlots : getFreeSlotsForDate(Number(body.user_id || 1), date);
+  const adjustments = [];
+  freeSlots.forEach(slot => {
+    const task = undone.find(item => !adjustments.some(used => used.subtask_id === Number(item.id)) && Number(item.estimated_duration || item.estimatedMinutes || 60) <= slot.minutes);
+    if (!task) {
+      return;
+    }
+    const start = toDate(slot.start);
+    const duration = Number(task.estimated_duration || task.estimatedMinutes || 60);
+    const end = addMinutes(start, duration);
+    const due = String(task.due_date || task.deadline || date).slice(0, 10);
+    adjustments.push({
+      subtask_id: Number(task.id),
+      title: task.title,
+      action: String(due) < date ? 'delay' : 'keep',
+      new_due_date: due < date ? date : due,
+      recommended_start_time: formatDateTime(start),
+      recommended_end_time: formatDateTime(end),
+      reason: due < date ? 'Task is behind schedule, so it is moved into the nearest available slot.' : 'Task fits the available slot and keeps the original DDL rhythm.',
+      risk_level: due <= date ? 'high' : 'medium'
+    });
+  });
+  const finalDeadline = String(body.final_ddl || body.deadline || body.goal?.final_ddl || '').slice(0, 10);
+  const warnings = [];
+  if (finalDeadline && undone.length > adjustments.length) {
+    warnings.push({
+      level: 'high',
+      message: `${undone.length - adjustments.length} unfinished subtasks are not scheduled before the current planning window.`
+    });
+  }
+  if (finalDeadline && finalDeadline <= date) {
+    warnings.push({
+      level: 'high',
+      message: 'The final DDL is today or already past; reduce scope or add more available time.'
+    });
+  }
+  return {
+    adjustments,
+    warnings,
+    summary: adjustments.length > 0 ? `${adjustments.length} unfinished subtasks were placed into available slots.` : 'No suitable free slot found for current unfinished subtasks.'
+  };
+}
+
 function dashboard(userId, date) {
   const longEvents = longTermEvents.filter(item => item.user_id === Number(userId)).map(enrichLongEvent);
   const todayEvents = events.filter(item => item.user_id === Number(userId) && datePart(item.start_time) === date);
@@ -572,7 +698,8 @@ function dashboard(userId, date) {
 const aiService = createAiService({
   decomposeLongEvent,
   recommendSlots,
-  parseScheduleText,
+  parseScheduleText: parseScheduleTextEnhanced,
+  reschedule: reschedulePlan,
   getFreeSlotsForDate,
   subTasks,
   nextIntakeId: () => nextIntakeId++
@@ -948,6 +1075,13 @@ async function handleRequest(req, res) {
     const date = String(body.date || datePart(formatDateTime(new Date())));
     const result = await aiService.recommendSlots(userId, date, body.subtasks);
     sendOk(res, { recommendations: result.data });
+    return;
+  }
+
+  if (req.method === 'POST' && path === '/api/ai/reschedule') {
+    const body = await readJson(req);
+    const result = await aiService.reschedule(body);
+    sendOk(res, result.data);
     return;
   }
 

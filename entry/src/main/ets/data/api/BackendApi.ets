@@ -82,6 +82,17 @@ export interface AiDecomposePayload {
   dailyAvailableMinutes: number
 }
 
+export interface AiReschedulePayload {
+  user_id: number
+  date: string
+  final_ddl?: string
+  daily_available_minutes?: number
+  goal?: object
+  subtasks?: object[]
+  events?: object[]
+  free_slots?: object[]
+}
+
 export interface IntakeParsePayload {
   user_id: number
   source: string
@@ -234,6 +245,10 @@ export class BackendApi {
       user_id: userId,
       date: date
     }))
+  }
+
+  aiReschedule(payload: AiReschedulePayload): Promise<ApiResponse> {
+    return apiClient.post(ApiPaths.aiReschedule, JSON.stringify(payload))
   }
 
   parseIntake(payload: IntakeParsePayload): Promise<ApiResponse> {

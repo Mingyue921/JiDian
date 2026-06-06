@@ -63,9 +63,12 @@ For other providers, use their OpenAI-compatible base URL and model name. If `AI
 
 Implemented AI capabilities:
 
-- `POST /api/ai/decompose`: generate structured sub-tasks from a long-term goal, DDL, materials, and daily available minutes.
-- `POST /api/ai/recommend-slots`: recommend sub-tasks into free calendar slots.
-- `POST /api/intake/parse`: parse chat/OCR/share text into a calendar event candidate.
+- `POST /api/ai/decompose`: generate structured sub-tasks from a long-term goal, DDL, materials, and daily available minutes. The result includes priority, dependency ids, checkpoint flags, risk level, and critical-path metadata for DAG-style planning.
+- `POST /api/ai/recommend-slots`: recommend sub-tasks into free calendar slots with priority score, energy match, risk level, and a user-facing reason.
+- `POST /api/ai/reschedule`: dynamically adjust unfinished sub-tasks from completion status, DDL risk, free slots, and task dependencies.
+- `POST /api/intake/parse`: parse chat/OCR/share text into a calendar event candidate. The result includes confidence, uncertain fields, conflict placeholders, and whether user confirmation is needed.
+
+Before calling the model, the backend sanitizes common sensitive fields such as phone numbers, email addresses, ID-card-like numbers, student ids, QQ-like ids, selected names, and addresses. Model output is then normalized and validated before being returned to the app. If model output is invalid or the model request fails, local deterministic rules are used.
 
 Response follows the Apifox contract:
 
@@ -110,6 +113,7 @@ For a phone or emulator, use the LAN URL printed by the server and update `entry
 - `GET /api/ai/status`
 - `POST /api/ai/decompose`
 - `POST /api/ai/recommend-slots`
+- `POST /api/ai/reschedule`
 - `POST /api/intake/parse`
 - `POST /api/intake/confirm`
 - `POST /api/calendar/import`

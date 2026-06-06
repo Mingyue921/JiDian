@@ -12,6 +12,7 @@ export interface ApiPathMap {
   aiStatus: string
   aiDecompose: string
   aiRecommendSlots: string
+  aiReschedule: string
   intakeParse: string
   intakeParseImage: string
   intakeConfirm: string
@@ -34,6 +35,7 @@ export const ApiPaths: ApiPathMap = {
   aiStatus: '/api/ai/status',
   aiDecompose: '/api/ai/decompose',
   aiRecommendSlots: '/api/ai/recommend-slots',
+  aiReschedule: '/api/ai/reschedule',
   intakeParse: '/api/intake/parse',
   intakeParseImage: '/api/intake/parse-image',
   intakeConfirm: '/api/intake/confirm',
